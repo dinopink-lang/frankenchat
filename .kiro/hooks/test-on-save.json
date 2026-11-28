@@ -1,0 +1,1 @@
+{"command":"node tests/test-chat.mjs","description":"Re-run the fallback-chain mock tests whenever the proxy changes.","enabled":true,"event":"PostFileSave","filePattern":"functions/**/*.js","name":"test-on-save"}

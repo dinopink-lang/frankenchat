@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="FrankenChat — one chat stitched together from six free AI brains. If one brain fails, another takes over.">
+  <title>FrankenChat — Six Free AI Brains, One Monster</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#composer-input">Skip to message box</a>
+
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">🧟</span>
+      <div>
+        <h1>FrankenChat</h1>
+        <p class="tagline">Six free AI brains, stitched into one monster.</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <label class="model-picker">
+        <span class="visually-hidden">Choose a brain</span>
+        <select id="model-select" aria-label="Choose a brain">
+          <option value="auto" selected>🧠 Auto — fastest brain first</option>
+          <option value="gemini">Gemini 3 Flash</option>
+          <option value="cohere">Cohere Command A</option>
+          <option value="groq">Groq GPT-OSS 20B</option>
+          <option value="mistral">Mistral Ministral 8B</option>
+          <option value="cloudflare">Cloudflare Llama 3.1 8B</option>
+          <option value="openrouter">OpenRouter LFM 3 1.7B</option>
+        </select>
+      </label>
+      <button id="clear-btn" type="button" class="btn ghost">Clear chat</button>
+    </div>
+  </header>
+
+  <main class="chat-wrap">
+    <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Chat messages">
+      <article class="msg assistant">
+        <p class="msg-role">FrankenChat</p>
+        <div class="msg-body"><p>It&rsquo;s alive! Ask me anything. I&rsquo;ll answer with the first brain that&rsquo;s awake &mdash; and if it faints, another brain takes over, no extra work for you.</p></div>
+      </article>
+    </div>
+
+    <p id="status-line" class="status-line" role="status">Ready. Pick a brain, or leave it on Auto.</p>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <label class="visually-hidden" for="composer-input">Your message</label>
+      <textarea id="composer-input" rows="2" placeholder="Ask the monster something…" maxlength="4000" required></textarea>
+      <button id="send-btn" type="submit" class="btn primary">Send ⚡</button>
+    </form>
+    <p class="hint">Enter sends &middot; Shift+Enter new line &middot; History stays in your browser only.</p>
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="assertive"></div>
+
+  <footer class="site-footer">
+    <p>Built with Kiro for Kiroween 2026 (Frankenstein). Free models only — no sign-up, no key, no cost. <a href="https://github.com/dinopink-lang/frankenchat">Source on GitHub</a>.</p>
+  </footer>
+</body>
+</html>

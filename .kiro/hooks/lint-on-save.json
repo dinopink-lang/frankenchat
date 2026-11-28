@@ -1,0 +1,1 @@
+{"command":"node --check ${file}","description":"Syntax-check JavaScript files after every save so a typo never reaches deploy.","enabled":true,"event":"PostFileSave","filePattern":"**/*.js","name":"lint-on-save"}

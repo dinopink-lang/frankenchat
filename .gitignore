@@ -1,0 +1,6 @@
+# Never ignore .kiro/ — Kiroween judges require it in the repo.
+node_modules/
+.wrangler/
+.dev.vars
+*.log
+.DS_Store

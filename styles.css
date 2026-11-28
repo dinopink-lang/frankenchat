@@ -1,0 +1,269 @@
+/* FrankenChat — dark Halloween theme.
+   Monster green + pumpkin orange + ghost purple on near-black.
+   Mobile-first, single column; widens on larger screens. */
+
+:root {
+  --bg: #0c0e09;
+  --surface: #151a10;
+  --surface-2: #1d2416;
+  --text: #eef4e4;
+  --muted: #a9b39a;
+  --green: #7ee787;
+  --green-dim: #3fb950;
+  --orange: #ff8c42;
+  --purple: #a78bfa;
+  --border: #2c3624;
+  --danger: #ff7b72;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(1200px 400px at 80% -10%, rgba(167, 139, 250, 0.12), transparent 60%),
+    radial-gradient(900px 360px at 10% -10%, rgba(126, 231, 135, 0.10), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem; top: -4rem;
+  background: var(--green);
+  color: #06130a;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 700;
+  z-index: 20;
+}
+.skip-link:focus { top: 0.75rem; }
+
+a { color: var(--green); }
+
+/* Header */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(21, 26, 16, 0.8);
+}
+
+.brand { display: flex; align-items: center; gap: 0.75rem; }
+.brand-mark { font-size: 2.25rem; line-height: 1; }
+.brand h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+}
+.tagline { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+.header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.model-picker select {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.6rem;
+  font: inherit;
+  max-width: 16rem;
+}
+
+/* Buttons */
+.btn {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+}
+.btn.primary { background: var(--green); color: #06130a; }
+.btn.primary:hover { background: var(--green-dim); }
+.btn.ghost { background: transparent; color: var(--text); border-color: var(--border); }
+.btn.ghost:hover { border-color: var(--green); }
+.btn:disabled { opacity: 0.55; cursor: wait; }
+
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* Chat */
+.chat-wrap {
+  flex: 1;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 1rem 1rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 40vh;
+}
+
+.msg {
+  max-width: 92%;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  animation: msg-in 0.18s ease-out;
+}
+.msg.user {
+  align-self: flex-end;
+  background: #22301a;
+  border-color: #3a4d2c;
+}
+.msg.assistant { align-self: flex-start; }
+.msg-role {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.msg.assistant .msg-role { color: var(--green); }
+.msg.user .msg-role { color: var(--orange); }
+.msg-body p { margin: 0 0 0.5rem; }
+.msg-body p:last-child { margin-bottom: 0; }
+.msg-body pre {
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.75rem;
+  overflow-x: auto;
+  background: #0a0d07;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+.msg-body code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.875em;
+  background: rgba(126, 231, 135, 0.12);
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+}
+.msg-body pre code { background: none; padding: 0; }
+.msg-meta {
+  margin-top: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.msg-meta .fallback-tag { color: var(--orange); font-weight: 700; }
+
+.msg.error { border-color: var(--danger); }
+.msg.error .msg-role { color: var(--danger); }
+
+/* Typing indicator */
+.typing { display: inline-flex; gap: 0.3rem; padding: 0.25rem 0; }
+.typing i {
+  width: 0.5rem; height: 0.5rem;
+  border-radius: 50%;
+  background: var(--green);
+  animation: blink 1s infinite;
+}
+.typing i:nth-child(2) { animation-delay: 0.2s; }
+.typing i:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes msg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .msg { animation: none; }
+  .typing i { animation: none; opacity: 0.6; }
+}
+
+/* Composer */
+.status-line { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+.composer {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+.composer textarea {
+  flex: 1;
+  resize: vertical;
+  min-height: 3rem;
+  max-height: 12rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.composer textarea::placeholder { color: var(--muted); }
+
+.hint { margin: 0; color: var(--muted); font-size: 0.82rem; }
+
+/* Toast */
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(92vw, 480px);
+  z-index: 30;
+}
+.toast {
+  background: #2a1e10;
+  border: 1px solid var(--orange);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 0.7rem 1rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  animation: msg-in 0.2s ease-out;
+}
+
+/* Footer */
+.site-footer {
+  padding: 1rem 1.25rem 1.5rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.site-footer p { margin: 0; }
+
+/* Wider screens */
+@media (min-width: 640px) {
+  .msg { max-width: 78%; }
+  .brand h1 { font-size: 1.75rem; }
+}

@@ -1,0 +1,16 @@
+# Cloudflare Pages project for FrankenChat.
+# Static files are served from the project root; API lives in functions/.
+name = "frankenchat"
+pages_build_output_dir = "."
+compatibility_date = "2026-11-28"
+
+[vars]
+# Account ID is an identifier, not a secret. API keys are NOT here —
+# set them as encrypted Pages secrets:
+#   wrangler pages secret put GEMINI_API_KEY
+#   wrangler pages secret put COHERE_API_KEY
+#   wrangler pages secret put GROQ_API_KEY
+#   wrangler pages secret put MISTRAL_API_KEY
+#   wrangler pages secret put CLOUDFLARE_API_KEY
+#   wrangler pages secret put OPENROUTER_API_KEY
+CLOUDFLARE_ACCOUNT_ID = "91af57b2f0ea5cd2530cb917189176bf"
