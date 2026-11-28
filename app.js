@@ -234,7 +234,7 @@ try {
 } catch { /* ignore */ }
 restoreHistory();
 
-/* ---------------- room mode (Ruang Obrolan AI) ---------------- */
+/* ---------------- room mode (AI Room) ---------------- */
 /* Same safe-rendering rule as chat: model output is rendered with
    renderReply() (DOM nodes + textContent only), never innerHTML. */
 
@@ -345,7 +345,7 @@ function buildRoomColorPickers() {
     dot.className = "room-color-dot";
     dot.dataset.color = color;
     dot.style.backgroundColor = color;
-    dot.setAttribute("aria-label", `Warna: ${color}`);
+    dot.setAttribute("aria-label", `Color: ${color}`);
     dot.setAttribute("aria-pressed", String(roomColors[colorPickerPerson] === color));
     dot.addEventListener("click", () => {
       roomColors[colorPickerPerson] = color;
@@ -428,7 +428,7 @@ function loadRoomState() {
 
 function setRoomTopic(topic) {
   roomTopic = topic.trim().slice(0, 200);
-  roomTopicHeadline.textContent = roomTopic || "Belum ada topik";
+  roomTopicHeadline.textContent = roomTopic || "No topic yet";
   roomTopicInput.value = roomTopic;
   saveRoomState();
 }
@@ -442,7 +442,7 @@ function addRoomTurn(turn) {
   const em = document.createElement("em");
   em.textContent = isUser ? "Ca" : turn.name;
   who.appendChild(em);
-  const suffix = isUser ? " · kamu" : turn.letter ? ` · AI ${turn.letter}` : "";
+  const suffix = isUser ? " · you" : turn.letter ? ` · AI ${turn.letter}` : "";
   if (suffix) who.appendChild(document.createTextNode(suffix));
   const colorId = isUser ? "user" : turn.participant;
   if (colorId && roomColors[colorId]) {
@@ -472,15 +472,15 @@ function addRoomTurn(turn) {
 
 function restoreRoom() {
   roomLog.replaceChildren();
-  roomTopicHeadline.textContent = roomTopic || "Belum ada topik";
+  roomTopicHeadline.textContent = roomTopic || "No topic yet";
   roomTopicInput.value = roomTopic;
   roomHistory.forEach((t) => addRoomTurn(t));
   if (roomHistory.length === 0) {
     roomStatus.textContent = roomTopic
-      ? "Ruangan siap. Kirim pendapat pertamamu."
-      : "Tulis topik, lalu kirim pendapatmu.";
+      ? "Room ready. Send your first opinion."
+      : "Type a topic, then send your opinion.";
   } else {
-    roomStatus.textContent = `Ruangan: ${roomHistory.length} giliran sejauh ini.`;
+    roomStatus.textContent = `Room: ${roomHistory.length} turns so far.`;
   }
 }
 
@@ -518,8 +518,8 @@ async function sendRoomMessage(event) {
   roomInput.value = "";
   setRoomBusy(true);
   roomStatus.textContent = only
-    ? `${roomLabel(only)} sedang menjawab…`
-    : "Para AI sedang berdiskusi…";
+    ? `${roomLabel(only)} is answering…`
+    : "The AIs are discussing…";
 
   try {
     const res = await fetch(ROOM_API_URL, {
@@ -553,17 +553,17 @@ async function sendRoomMessage(event) {
     const names = data.turns.map((t) => t.label).join(", ");
     if (data.skipped && data.skipped.length > 0) {
       const skippedNames = data.skipped.map((s) => roomLabel(s.participant)).join(", ");
-      showToast(`${skippedNames} tidak menjawab kali ini — ruangan tetap jalan.`);
-      roomStatus.textContent = `Dijawab ${names}. ${skippedNames} dilewati.`;
+      showToast(`${skippedNames} didn't answer this time — the room keeps going.`);
+      roomStatus.textContent = `Answered by ${names}. ${skippedNames} skipped.`;
     } else {
-      roomStatus.textContent = `Dijawab ${names}. Giliranmu.`;
+      roomStatus.textContent = `Answered by ${names}. Your turn.`;
     }
   } catch (err) {
     addRoomTurn({
       role: "ai",
-      name: "Ruangan",
+      name: "Room",
       letter: "",
-      text: "Semua AI di ruangan diam serentak. Tunggu sebentar lalu coba kirim lagi.",
+      text: "All AIs in the room went silent at once. Wait a moment, then try sending again.",
     });
     roomStatus.textContent = `Error: ${err.message}`;
   } finally {
@@ -584,12 +584,12 @@ roomInput.addEventListener("keydown", (e) => {
 roomStartBtn.addEventListener("click", () => {
   const topic = roomTopicInput.value.trim();
   if (!topic) {
-    roomStatus.textContent = "Tulis topik dulu sebelum mulai.";
+    roomStatus.textContent = "Type a topic first before starting.";
     roomTopicInput.focus();
     return;
   }
   setRoomTopic(topic);
-  roomStatus.textContent = "Ruangan dibuka. Kirim pendapat pertamamu.";
+  roomStatus.textContent = "Room opened. Send your first opinion.";
   roomInput.focus();
 });
 
@@ -598,7 +598,7 @@ roomCheckboxes.forEach((box) => {
     // At least one AI must stay in the room.
     if (selectedParticipants().length === 0) {
       box.checked = true;
-      showToast("Minimal satu AI harus ada di ruangan.");
+      showToast("At least one AI must be in the room.");
       return;
     }
     saveRoomState();
@@ -612,7 +612,7 @@ roomClearBtn.addEventListener("click", () => {
   setRoomTopic("");
   roomLog.replaceChildren();
   saveRoomState();
-  roomStatus.textContent = "Ruangan dibersihkan. Tulis topik baru untuk mulai lagi.";
+  roomStatus.textContent = "Room cleared. Type a new topic to start again.";
 });
 
 /* ---------------- mode toggle ---------------- */

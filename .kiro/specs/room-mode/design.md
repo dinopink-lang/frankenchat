@@ -11,15 +11,14 @@ live server-side as Cloudflare secrets; the browser never sees a key.
 ## Components
 
 ### Frontend (`index.html`, `styles.css`, `app.js`)
-- **Mode toggle:** two buttons in the header ("Chat" / "Ruang
-  Obrolan"). Switching hides one view and shows the other; the last
+- **Mode toggle:** two buttons in the header ("Chat" / "AI Room"). Switching hides one view and shows the other; the last
   used mode persists in localStorage (`frankenchat-mode-v1`). In room
   mode the chat-only controls (model picker, Clear chat) are hidden.
 - **Room view:** eyebrow line, topic headline (serif), tagline,
   participant row (Ca + three checkbox labels with initial avatars),
-  topic input + "Mulai ruangan" button, turns log (`role="log"`),
+  topic input + "Start room" button, turns log (`role="log"`),
   status line (`role="status"`), room composer (single-line input +
-  "Kirim →" text button), rounds selector (1–3×), "Bersihkan ruangan"
+  "Send →" text button), rounds selector (1–3×), "Clear room"
   button, hint about @-mentions.
 - **Theme (F-Gelap):** near-black `#0c0e09`, text `#eef4e4`, muted
   `#a9b39a`, one green accent `#7ee787`, user orange `#ff8c42`.

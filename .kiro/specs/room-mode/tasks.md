@@ -10,7 +10,7 @@
   - [x] Failed participant is skipped (recorded in `skipped`), room continues; 502 only when all fail
   - [x] Validate topic (400 when empty), cap rounds 1–3 and history (30 turns)
 - [x] 3. Build the room frontend (F-Gelap design)
-  - [x] Add the mode toggle ("Chat" / "Ruang Obrolan") to `index.html`
+  - [x] Add the mode toggle ("Chat" / "AI Room") to `index.html`
   - [x] Add the room view: serif topic headline, participant row, topic input, turns log, thin-line composer, rounds selector
   - [x] Add F-Gelap styles to `styles.css` (no bubble boxes, hairline dividers, one green accent, orange for the user)
   - [x] Implement room state, @-mention routing, and history persistence in `app.js`

@@ -1,7 +1,7 @@
 # Room Mode — Requirements
 
 ## Introduction
-Room mode ("Ruang Obrolan AI") is a second mode of FrankenChat. Instead
+Room mode ("AI Room") is a second mode of FrankenChat. Instead
 of one assistant answering one user, several AI participants (Gemini,
 Groq, Cohere) and the user share one room and exchange opinions on a
 topic. Each AI answers in turn, seeing the full conversation so far,
@@ -44,7 +44,7 @@ Mistral is NOT a room participant: its free credit is exhausted
 - WHEN the visitor reloads the page, THE SYSTEM SHALL restore the room
   topic, the selected participants, the rounds, and the room history
   from localStorage.
-- WHEN the visitor clicks "Bersihkan ruangan", THE SYSTEM SHALL delete
+- WHEN the visitor clicks "Clear room", THE SYSTEM SHALL delete
   the stored room history and topic and show an empty room.
 - THE SYSTEM SHALL NOT send room history to any server other than the
   `/api/room` proxy that answers the current round.
@@ -66,7 +66,7 @@ Mistral is NOT a room participant: its free credit is exhausted
 - THE SYSTEM SHALL show participants as small initial avatars in
   circles (Ca, A, B, C).
 - THE SYSTEM SHALL show the room input as a single thin line with a
-  "Kirim →" text button.
+  "Send →" text button.
 
 ### Accessibility and layout
 - WHEN the page is viewed on a phone (360px wide), THE SYSTEM SHALL

@@ -23,7 +23,7 @@
     <div class="header-controls">
       <div class="mode-toggle" role="group" aria-label="Mode">
         <button id="mode-chat-btn" type="button" class="mode-btn active" aria-pressed="true">Chat</button>
-        <button id="mode-room-btn" type="button" class="mode-btn" aria-pressed="false">Ruang Obrolan</button>
+        <button id="mode-room-btn" type="button" class="mode-btn" aria-pressed="false">AI Room</button>
       </div>
       <label class="model-picker">
         <span class="visually-hidden">Choose a brain</span>
@@ -59,15 +59,15 @@
     <p class="hint">Enter sends &middot; Shift+Enter new line &middot; History stays in your browser only.</p>
   </main>
 
-  <section id="room-wrap" class="room-wrap" hidden aria-label="Ruang Obrolan AI">
-    <p class="room-eyebrow">FrankenChat &middot; Ruang Obrolan AI</p>
-    <h2 id="room-topic-headline" class="room-topic">Belum ada topik</h2>
-    <p class="room-tagline">Satu ruangan, tiga AI, dan kamu — bertukar pendapat dengan tenang.</p>
+  <section id="room-wrap" class="room-wrap" hidden aria-label="AI Room">
+    <p class="room-eyebrow">FrankenChat &middot; AI Room</p>
+    <h2 id="room-topic-headline" class="room-topic">No topic yet</h2>
+    <p class="room-tagline">One room, three AIs, and you — trade ideas calmly.</p>
 
     <div class="room-people" id="room-people">
       <span class="room-person you">
         <span class="room-avatar you" aria-hidden="true">Ca</span>
-        <span><b>Ca</b><small>kamu</small></span>
+        <span><b>Ca</b><small>you</small></span>
       </span>
       <label class="room-person">
         <input type="checkbox" class="room-participant" value="gemini" checked>
@@ -86,35 +86,35 @@
       </label>
     </div>
 
-    <button id="room-colors-toggle" type="button" class="btn ghost room-colors-toggle" aria-expanded="false" aria-controls="room-colors">🎨 Warna</button>
-    <div class="room-colors" id="room-colors" aria-label="Warna tiap peserta" hidden></div>
+    <button id="room-colors-toggle" type="button" class="btn ghost room-colors-toggle" aria-expanded="false" aria-controls="room-colors">🎨 Colors</button>
+    <div class="room-colors" id="room-colors" aria-label="Color per participant" hidden></div>
 
     <div class="room-topic-set">
-      <label class="visually-hidden" for="room-topic-input">Topik obrolan</label>
-      <input id="room-topic-input" type="text" placeholder="Tulis topik obrolan…" maxlength="200" autocomplete="off">
-      <button id="room-start-btn" type="button" class="btn ghost">Mulai ruangan</button>
+      <label class="visually-hidden" for="room-topic-input">Discussion topic</label>
+      <input id="room-topic-input" type="text" placeholder="Type a discussion topic…" maxlength="200" autocomplete="off">
+      <button id="room-start-btn" type="button" class="btn ghost">Start room</button>
     </div>
 
     <div id="room-log" class="room-log" role="log" aria-live="polite" aria-label="Room turns"></div>
 
-    <p id="room-status" class="status-line" role="status">Tulis topik, lalu kirim pendapatmu.</p>
+    <p id="room-status" class="status-line" role="status">Type a topic, then send your opinion.</p>
 
     <form id="room-composer" class="room-composer" autocomplete="off">
-      <label class="visually-hidden" for="room-input">Tulis pendapatmu</label>
-      <input id="room-input" type="text" placeholder="Tulis pendapatmu…" maxlength="4000" required>
-      <button id="room-send-btn" type="submit" class="room-send">Kirim &rarr;</button>
+      <label class="visually-hidden" for="room-input">Type your opinion</label>
+      <input id="room-input" type="text" placeholder="Type your opinion…" maxlength="4000" required>
+      <button id="room-send-btn" type="submit" class="room-send">Send &rarr;</button>
     </form>
     <div class="room-meta">
-      <label>Putaran per kirim
-        <select id="room-rounds" aria-label="Putaran per kirim">
+      <label>Rounds per send
+        <select id="room-rounds" aria-label="Rounds per send">
           <option value="1" selected>1&times;</option>
           <option value="2">2&times;</option>
           <option value="3">3&times;</option>
         </select>
       </label>
-      <button id="room-clear-btn" type="button" class="btn ghost">Bersihkan ruangan</button>
+      <button id="room-clear-btn" type="button" class="btn ghost">Clear room</button>
     </div>
-    <p class="hint">Sebut satu AI dengan @Gemini, @Groq, atau @Cohere — hanya dia yang menjawab. Riwayat tersimpan di browser saja.</p>
+    <p class="hint">Mention one AI with @Gemini, @Groq, or @Cohere — only that one answers. History stays in your browser only.</p>
   </section>
 
   <div id="toast-region" class="toast-region" aria-live="assertive"></div>

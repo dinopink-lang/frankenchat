@@ -1,7 +1,7 @@
 /**
  * FrankenChat — Cloudflare Pages Function: POST /api/room
  *
- * The "Ruang Obrolan AI" (AI discussion room). Several AI participants
+ * The "AI Room". Several AI participants
  * and the human user share one room and exchange opinions on a topic.
  * Each participant answers in turn, seeing the FULL conversation so
  * far — so replies connect to what the previous speaker said.
