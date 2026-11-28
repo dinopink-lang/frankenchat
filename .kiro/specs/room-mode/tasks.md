@@ -25,6 +25,6 @@
   - [ ] Open the public URL, start a room, send one message, confirm three turns in A → B → C order
 - [ ] 6. Record the demo video (< 3 min, public YouTube) and submit Devpost
 - [x] 7. User-customizable participant colors (2026-11-29, ca's idea)
-  - [x] Preset swatches (6 colors) per participant in a slim row under the participant row
+  - [x] One "🎨 Warna" button: panel hidden by default, opens one shared picker — pick the person (Ca/Gemini/Groq/Cohere), then one of 6 preset colors
   - [x] Choice saved in localStorage (`frankenchat-room-colors-v1`), applied to name boxes + avatars, survives reload
-  - [x] Verified in the local browser: dot click recolors the name box, persists after reload, 0 page errors; `node --check` + test suites still pass (16/16 + 8/8)
+  - [x] Verified in the local browser: panel hidden at start, opens/closes on toggle, Groq → pink recolors the avatar + saves, 0 page errors; `node --check` + test suites still pass (16/16 + 8/8)

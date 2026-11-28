@@ -273,6 +273,7 @@ function loadRoomColors() {
 }
 
 let roomColors = loadRoomColors();
+let colorPickerPerson = "user"; // the person the shared picker currently colors
 
 function saveRoomColors() {
   try { localStorage.setItem(ROOM_COLORS_KEY, JSON.stringify(roomColors)); } catch { /* ignore */ }
@@ -306,9 +307,9 @@ function applyRoomColors() {
     const em = who.querySelector("em");
     if (em) em.style.color = color;
   });
-  // Mark the selected dot in every picker group.
+  // Mark the selected dot in the shared picker.
   document.querySelectorAll(".room-color-dot").forEach((dot) => {
-    dot.setAttribute("aria-pressed", String(roomColors[dot.dataset.person] === dot.dataset.color));
+    dot.setAttribute("aria-pressed", String(roomColors[colorPickerPerson] === dot.dataset.color));
   });
 }
 
@@ -316,32 +317,44 @@ function buildRoomColorPickers() {
   const wrap = document.getElementById("room-colors");
   if (!wrap) return;
   wrap.replaceChildren();
+  // One shared picker: pick the person first, then the color.
   const people = [{ id: "user", label: "Ca" }, ...ROOM_AIS.map((a) => ({ id: a.id, label: a.label }))];
+  const personRow = document.createElement("div");
+  personRow.className = "room-color-people";
   for (const person of people) {
-    const group = document.createElement("span");
-    group.className = "room-color-group";
-    const name = document.createElement("span");
-    name.className = "room-color-name";
-    name.textContent = person.label;
-    group.appendChild(name);
-    for (const color of ROOM_COLOR_PRESETS) {
-      const dot = document.createElement("button");
-      dot.type = "button";
-      dot.className = "room-color-dot";
-      dot.dataset.person = person.id;
-      dot.dataset.color = color;
-      dot.style.backgroundColor = color;
-      dot.setAttribute("aria-label", `Warna ${person.label}: ${color}`);
-      dot.setAttribute("aria-pressed", String(roomColors[person.id] === color));
-      dot.addEventListener("click", () => {
-        roomColors[person.id] = color;
-        saveRoomColors();
-        applyRoomColors();
-      });
-      group.appendChild(dot);
-    }
-    wrap.appendChild(group);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "room-color-person";
+    btn.dataset.person = person.id;
+    btn.textContent = person.label;
+    btn.setAttribute("aria-pressed", String(colorPickerPerson === person.id));
+    btn.addEventListener("click", () => {
+      colorPickerPerson = person.id;
+      wrap.querySelectorAll(".room-color-person").forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.dataset.person === colorPickerPerson)));
+      applyRoomColors();
+    });
+    personRow.appendChild(btn);
   }
+  wrap.appendChild(personRow);
+  const dots = document.createElement("div");
+  dots.className = "room-color-dots";
+  for (const color of ROOM_COLOR_PRESETS) {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "room-color-dot";
+    dot.dataset.color = color;
+    dot.style.backgroundColor = color;
+    dot.setAttribute("aria-label", `Warna: ${color}`);
+    dot.setAttribute("aria-pressed", String(roomColors[colorPickerPerson] === color));
+    dot.addEventListener("click", () => {
+      roomColors[colorPickerPerson] = color;
+      saveRoomColors();
+      applyRoomColors();
+    });
+    dots.appendChild(dot);
+  }
+  wrap.appendChild(dots);
 }
 
 const chatMain = document.querySelector("main.chat-wrap");
@@ -624,6 +637,17 @@ modeRoomBtn.addEventListener("click", () => setMode("room"));
 loadRoomState();
 buildRoomColorPickers();
 applyRoomColors();
+
+// The color picker row stays hidden until the user opens it.
+const roomColorsToggle = document.getElementById("room-colors-toggle");
+const roomColorsWrap = document.getElementById("room-colors");
+if (roomColorsToggle && roomColorsWrap) {
+  roomColorsToggle.addEventListener("click", () => {
+    const open = roomColorsWrap.hidden;
+    roomColorsWrap.hidden = !open;
+    roomColorsToggle.setAttribute("aria-expanded", String(open));
+  });
+}
 try {
   if (localStorage.getItem(ROOM_MODE_KEY) === "room") setMode("room");
 } catch { /* ignore */ }
