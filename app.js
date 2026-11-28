@@ -252,6 +252,98 @@ const ROOM_AIS = [
   { id: "cohere", letter: "C", label: "Cohere" },
 ];
 
+/* Per-participant name-box colors, user-customizable (preset swatches only).
+   Defaults: Ca orange, Gemini green, Groq purple, Cohere sky. The choice is
+   saved in localStorage so the room keeps the user's palette. */
+const ROOM_COLOR_PRESETS = ["#7ee787", "#a78bfa", "#7dd3fc", "#ff8c42", "#f778ba", "#e3b341"];
+const ROOM_COLOR_DEFAULTS = { user: "#ff8c42", gemini: "#7ee787", groq: "#a78bfa", cohere: "#7dd3fc" };
+const ROOM_COLORS_KEY = "frankenchat-room-colors-v1";
+
+function loadRoomColors() {
+  const colors = { ...ROOM_COLOR_DEFAULTS };
+  try {
+    const saved = JSON.parse(localStorage.getItem(ROOM_COLORS_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      for (const id of Object.keys(colors)) {
+        if (typeof saved[id] === "string" && ROOM_COLOR_PRESETS.includes(saved[id])) colors[id] = saved[id];
+      }
+    }
+  } catch { /* ignore */ }
+  return colors;
+}
+
+let roomColors = loadRoomColors();
+
+function saveRoomColors() {
+  try { localStorage.setItem(ROOM_COLORS_KEY, JSON.stringify(roomColors)); } catch { /* ignore */ }
+}
+
+function roomColorFor(id) {
+  return roomColors[id] || ROOM_COLOR_DEFAULTS[id] || ROOM_COLOR_DEFAULTS.gemini;
+}
+
+function applyRoomColors() {
+  // Avatars in the participant row.
+  document.querySelectorAll(".room-person").forEach((person) => {
+    const box = person.querySelector("input.room-participant");
+    const id = box ? box.value : "user";
+    const avatar = person.querySelector(".room-avatar");
+    if (avatar) {
+      const color = roomColorFor(id);
+      avatar.style.borderColor = color;
+      avatar.style.color = color;
+    }
+  });
+  // Name boxes of turns already on screen.
+  roomLog.querySelectorAll(".room-who").forEach((who) => {
+    const id = who.classList.contains("you") ? "user"
+      : who.classList.contains("gemini") ? "gemini"
+      : who.classList.contains("groq") ? "groq"
+      : who.classList.contains("cohere") ? "cohere" : null;
+    if (!id) return;
+    const color = roomColorFor(id);
+    who.style.borderColor = color;
+    const em = who.querySelector("em");
+    if (em) em.style.color = color;
+  });
+  // Mark the selected dot in every picker group.
+  document.querySelectorAll(".room-color-dot").forEach((dot) => {
+    dot.setAttribute("aria-pressed", String(roomColors[dot.dataset.person] === dot.dataset.color));
+  });
+}
+
+function buildRoomColorPickers() {
+  const wrap = document.getElementById("room-colors");
+  if (!wrap) return;
+  wrap.replaceChildren();
+  const people = [{ id: "user", label: "Ca" }, ...ROOM_AIS.map((a) => ({ id: a.id, label: a.label }))];
+  for (const person of people) {
+    const group = document.createElement("span");
+    group.className = "room-color-group";
+    const name = document.createElement("span");
+    name.className = "room-color-name";
+    name.textContent = person.label;
+    group.appendChild(name);
+    for (const color of ROOM_COLOR_PRESETS) {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "room-color-dot";
+      dot.dataset.person = person.id;
+      dot.dataset.color = color;
+      dot.style.backgroundColor = color;
+      dot.setAttribute("aria-label", `Warna ${person.label}: ${color}`);
+      dot.setAttribute("aria-pressed", String(roomColors[person.id] === color));
+      dot.addEventListener("click", () => {
+        roomColors[person.id] = color;
+        saveRoomColors();
+        applyRoomColors();
+      });
+      group.appendChild(dot);
+    }
+    wrap.appendChild(group);
+  }
+}
+
 const chatMain = document.querySelector("main.chat-wrap");
 const roomWrap = document.getElementById("room-wrap");
 const modeChatBtn = document.getElementById("mode-chat-btn");
@@ -339,6 +431,11 @@ function addRoomTurn(turn) {
   who.appendChild(em);
   const suffix = isUser ? " · kamu" : turn.letter ? ` · AI ${turn.letter}` : "";
   if (suffix) who.appendChild(document.createTextNode(suffix));
+  const colorId = isUser ? "user" : turn.participant;
+  if (colorId && roomColors[colorId]) {
+    who.style.borderColor = roomColors[colorId];
+    em.style.color = roomColors[colorId];
+  }
   const body = document.createElement("div");
   body.className = "room-body";
   if (isUser) {
@@ -525,6 +622,8 @@ modeRoomBtn.addEventListener("click", () => setMode("room"));
 
 // Restore room state + last used mode.
 loadRoomState();
+buildRoomColorPickers();
+applyRoomColors();
 try {
   if (localStorage.getItem(ROOM_MODE_KEY) === "room") setMode("room");
 } catch { /* ignore */ }

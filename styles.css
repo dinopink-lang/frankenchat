@@ -370,6 +370,27 @@ body.room-mode #clear-btn { display: none; }
 .room-person b { display: block; font-size: 0.95rem; }
 .room-person small { color: var(--muted); font-size: 0.82rem; }
 
+/* User-customizable participant colors: one slim row of preset dots. */
+.room-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+  padding: 0.7rem 0 0.2rem;
+}
+.room-color-group { display: inline-flex; align-items: center; gap: 0.35rem; }
+.room-color-name { font-size: 0.82rem; color: var(--muted); font-weight: 700; margin-right: 0.15rem; }
+.room-color-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 0;
+  cursor: pointer;
+}
+.room-color-dot[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
 .room-topic-set {
   display: flex;
   gap: 0.5rem;
