@@ -1,0 +1,26 @@
+# Room Mode — Tasks
+
+- [x] 1. Share the provider callers between endpoints
+  - [x] Add an optional `systemPrompt` parameter to the provider callers in `functions/api/chat.js`
+  - [x] Export `callProvider(providerId, messages, env, fetchImpl, systemPrompt)` from `chat.js`
+  - [x] Re-run `tests/test-chat.mjs` — all existing tests still pass
+- [x] 2. Build the room proxy
+  - [x] Implement `functions/api/room.js` (`onRequest`, `handleRoom`, `buildMessages`, `roomSystemPrompt`)
+  - [x] Fixed participant order Gemini (A) → Groq (B) → Cohere (C); Mistral excluded
+  - [x] Failed participant is skipped (recorded in `skipped`), room continues; 502 only when all fail
+  - [x] Validate topic (400 when empty), cap rounds 1–3 and history (30 turns)
+- [x] 3. Build the room frontend (F-Gelap design)
+  - [x] Add the mode toggle ("Chat" / "Ruang Obrolan") to `index.html`
+  - [x] Add the room view: serif topic headline, participant row, topic input, turns log, thin-line composer, rounds selector
+  - [x] Add F-Gelap styles to `styles.css` (no bubble boxes, hairline dividers, one green accent, orange for the user)
+  - [x] Implement room state, @-mention routing, and history persistence in `app.js`
+  - [x] Confirm no `innerHTML` is used with model output (DOM nodes only)
+- [x] 4. Tests + syntax checks (local, 2026-11-29)
+  - [x] `node --check app.js`, `node --check functions/api/chat.js`, `node --check functions/api/room.js`
+  - [x] `node tests/test-room.mjs` — turn order, history, skip-on-failure, @-mention, Mistral exclusion
+  - [x] `node tests/test-chat.mjs` — existing fallback-chain tests still pass
+  - [x] Serve the static files locally and confirm the page + room view load without console errors
+- [ ] 5. Deploy to Cloudflare Pages (blocked — token lacks Pages permissions, separate task)
+  - [ ] `wrangler pages deploy .` with the API keys as Pages secrets
+  - [ ] Open the public URL, start a room, send one message, confirm three turns in A → B → C order
+- [ ] 6. Record the demo video (< 3 min, public YouTube) and submit Devpost

@@ -233,3 +233,298 @@ try {
   }
 } catch { /* ignore */ }
 restoreHistory();
+
+/* ---------------- room mode (Ruang Obrolan AI) ---------------- */
+/* Same safe-rendering rule as chat: model output is rendered with
+   renderReply() (DOM nodes + textContent only), never innerHTML. */
+
+const ROOM_API_URL = "/api/room";
+const ROOM_HISTORY_KEY = "frankenchat-room-v1";
+const ROOM_TOPIC_KEY = "frankenchat-room-topic-v1";
+const ROOM_PARTICIPANTS_KEY = "frankenchat-room-participants-v1";
+const ROOM_ROUNDS_KEY = "frankenchat-room-rounds-v1";
+const ROOM_MODE_KEY = "frankenchat-mode-v1";
+const MAX_ROOM_TURNS = 60;
+
+const ROOM_AIS = [
+  { id: "gemini", letter: "A", label: "Gemini" },
+  { id: "groq", letter: "B", label: "Groq" },
+  { id: "cohere", letter: "C", label: "Cohere" },
+];
+
+const chatMain = document.querySelector("main.chat-wrap");
+const roomWrap = document.getElementById("room-wrap");
+const modeChatBtn = document.getElementById("mode-chat-btn");
+const modeRoomBtn = document.getElementById("mode-room-btn");
+const roomLog = document.getElementById("room-log");
+const roomStatus = document.getElementById("room-status");
+const roomTopicHeadline = document.getElementById("room-topic-headline");
+const roomTopicInput = document.getElementById("room-topic-input");
+const roomStartBtn = document.getElementById("room-start-btn");
+const roomComposer = document.getElementById("room-composer");
+const roomInput = document.getElementById("room-input");
+const roomSendBtn = document.getElementById("room-send-btn");
+const roomRounds = document.getElementById("room-rounds");
+const roomClearBtn = document.getElementById("room-clear-btn");
+const roomCheckboxes = [...document.querySelectorAll(".room-participant")];
+
+let roomTopic = "";
+let roomHistory = []; // [{role: "user"|"ai", name, text, participant?}]
+let roomBusy = false;
+
+function roomLabel(id) {
+  const ai = ROOM_AIS.find((a) => a.id === id);
+  return ai ? ai.label : id;
+}
+
+/* Parse a leading @-mention: "@Gemini ..." / "@B ..." → only that AI answers.
+   Returns { only: participantId|null, text } with the mention stripped. */
+function parseMention(raw) {
+  const match = raw.match(/^@([A-Za-z]+)\s+([\s\S]*)$/);
+  if (!match) return { only: null, text: raw };
+  const word = match[1].toLowerCase();
+  const ai = ROOM_AIS.find(
+    (a) => a.label.toLowerCase() === word || a.letter.toLowerCase() === word
+  );
+  if (!ai || match[2].trim() === "") return { only: null, text: raw };
+  return { only: ai.id, text: match[2].trim() };
+}
+
+function selectedParticipants() {
+  return roomCheckboxes.filter((c) => c.checked).map((c) => c.value);
+}
+
+function saveRoomState() {
+  try {
+    localStorage.setItem(ROOM_HISTORY_KEY, JSON.stringify(roomHistory.slice(-MAX_ROOM_TURNS)));
+    localStorage.setItem(ROOM_TOPIC_KEY, roomTopic);
+    localStorage.setItem(ROOM_PARTICIPANTS_KEY, JSON.stringify(selectedParticipants()));
+    localStorage.setItem(ROOM_ROUNDS_KEY, roomRounds.value);
+  } catch { /* storage full/blocked: room still works, it just won't persist */ }
+}
+
+function loadRoomState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ROOM_HISTORY_KEY) || "[]");
+    roomHistory = Array.isArray(raw)
+      ? raw.filter((t) => t && typeof t.text === "string" && (t.role === "user" || t.role === "ai"))
+      : [];
+  } catch { roomHistory = []; }
+  try {
+    roomTopic = localStorage.getItem(ROOM_TOPIC_KEY) || "";
+    const saved = JSON.parse(localStorage.getItem(ROOM_PARTICIPANTS_KEY) || "null");
+    if (Array.isArray(saved) && saved.length > 0) {
+      roomCheckboxes.forEach((c) => { c.checked = saved.includes(c.value); });
+    }
+    const rounds = localStorage.getItem(ROOM_ROUNDS_KEY);
+    if (rounds && [...roomRounds.options].some((o) => o.value === rounds)) roomRounds.value = rounds;
+  } catch { /* ignore */ }
+}
+
+function setRoomTopic(topic) {
+  roomTopic = topic.trim().slice(0, 200);
+  roomTopicHeadline.textContent = roomTopic || "Belum ada topik";
+  roomTopicInput.value = roomTopic;
+  saveRoomState();
+}
+
+function addRoomTurn(turn) {
+  const isUser = turn.role === "user";
+  const div = document.createElement("div");
+  div.className = `room-turn${isUser ? " you" : ""}`;
+  const who = document.createElement("p");
+  who.className = `room-who${isUser ? " you" : ""}`;
+  const em = document.createElement("em");
+  em.textContent = isUser ? "Ca" : turn.name;
+  who.appendChild(em);
+  const suffix = isUser ? " · kamu" : turn.letter ? ` · AI ${turn.letter}` : "";
+  if (suffix) who.appendChild(document.createTextNode(suffix));
+  const body = document.createElement("div");
+  body.className = "room-body";
+  if (isUser) {
+    const p = document.createElement("p");
+    p.textContent = turn.text;
+    body.appendChild(p);
+  } else {
+    renderReply(turn.text, body);
+  }
+  div.append(who, body);
+  if (turn.latencyMs != null) {
+    const meta = document.createElement("p");
+    meta.className = "room-turn-meta";
+    meta.textContent = `${(turn.latencyMs / 1000).toFixed(1)}s`;
+    div.appendChild(meta);
+  }
+  roomLog.appendChild(div);
+  div.scrollIntoView({ behavior: "smooth", block: "end" });
+  return div;
+}
+
+function restoreRoom() {
+  roomLog.replaceChildren();
+  roomTopicHeadline.textContent = roomTopic || "Belum ada topik";
+  roomTopicInput.value = roomTopic;
+  roomHistory.forEach((t) => addRoomTurn(t));
+  if (roomHistory.length === 0) {
+    roomStatus.textContent = roomTopic
+      ? "Ruangan siap. Kirim pendapat pertamamu."
+      : "Tulis topik, lalu kirim pendapatmu.";
+  } else {
+    roomStatus.textContent = `Ruangan: ${roomHistory.length} giliran sejauh ini.`;
+  }
+}
+
+function setRoomBusy(value) {
+  roomBusy = value;
+  roomSendBtn.disabled = value;
+  roomInput.disabled = value;
+  roomStartBtn.disabled = value;
+  if (!value) roomInput.focus();
+}
+
+async function sendRoomMessage(event) {
+  event.preventDefault();
+  if (roomBusy) return;
+  const raw = roomInput.value.trim();
+  if (!raw) return;
+  const { only, text } = parseMention(raw);
+
+  // First message without a topic becomes the topic (and the opener).
+  if (!roomTopic) setRoomTopic(text);
+
+  const participants = only ? [only] : selectedParticipants();
+  const rounds = only ? 1 : parseInt(roomRounds.value, 10) || 1;
+  const historyForApi = roomHistory.map((t) => ({
+    role: t.role,
+    name: t.name,
+    text: t.text,
+    ...(t.participant ? { participant: t.participant } : {}),
+  }));
+
+  const userTurn = { role: "user", name: "Ca", text };
+  addRoomTurn(userTurn);
+  roomHistory.push(userTurn);
+  saveRoomState();
+  roomInput.value = "";
+  setRoomBusy(true);
+  roomStatus.textContent = only
+    ? `${roomLabel(only)} sedang menjawab…`
+    : "Para AI sedang berdiskusi…";
+
+  try {
+    const res = await fetch(ROOM_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        topic: roomTopic,
+        participants,
+        rounds,
+        history: historyForApi,
+        only,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+
+    data.turns.forEach((turn) => {
+      const roomTurn = {
+        role: "ai",
+        name: turn.label,
+        letter: turn.letter,
+        participant: turn.participant,
+        text: turn.text,
+        latencyMs: turn.latencyMs,
+      };
+      addRoomTurn(roomTurn);
+      roomHistory.push({ role: "ai", name: turn.label, participant: turn.participant, text: turn.text });
+    });
+    saveRoomState();
+
+    const names = data.turns.map((t) => t.label).join(", ");
+    if (data.skipped && data.skipped.length > 0) {
+      const skippedNames = data.skipped.map((s) => roomLabel(s.participant)).join(", ");
+      showToast(`${skippedNames} tidak menjawab kali ini — ruangan tetap jalan.`);
+      roomStatus.textContent = `Dijawab ${names}. ${skippedNames} dilewati.`;
+    } else {
+      roomStatus.textContent = `Dijawab ${names}. Giliranmu.`;
+    }
+  } catch (err) {
+    addRoomTurn({
+      role: "ai",
+      name: "Ruangan",
+      letter: "",
+      text: "Semua AI di ruangan diam serentak. Tunggu sebentar lalu coba kirim lagi.",
+    });
+    roomStatus.textContent = `Error: ${err.message}`;
+  } finally {
+    setRoomBusy(false);
+  }
+}
+
+roomComposer.addEventListener("submit", sendRoomMessage);
+
+/* Enter sends; Shift+Enter makes a new line. IME-safe. */
+roomInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+    e.preventDefault();
+    roomComposer.requestSubmit();
+  }
+});
+
+roomStartBtn.addEventListener("click", () => {
+  const topic = roomTopicInput.value.trim();
+  if (!topic) {
+    roomStatus.textContent = "Tulis topik dulu sebelum mulai.";
+    roomTopicInput.focus();
+    return;
+  }
+  setRoomTopic(topic);
+  roomStatus.textContent = "Ruangan dibuka. Kirim pendapat pertamamu.";
+  roomInput.focus();
+});
+
+roomCheckboxes.forEach((box) => {
+  box.addEventListener("change", () => {
+    // At least one AI must stay in the room.
+    if (selectedParticipants().length === 0) {
+      box.checked = true;
+      showToast("Minimal satu AI harus ada di ruangan.");
+      return;
+    }
+    saveRoomState();
+  });
+});
+
+roomRounds.addEventListener("change", saveRoomState);
+
+roomClearBtn.addEventListener("click", () => {
+  roomHistory = [];
+  setRoomTopic("");
+  roomLog.replaceChildren();
+  saveRoomState();
+  roomStatus.textContent = "Ruangan dibersihkan. Tulis topik baru untuk mulai lagi.";
+});
+
+/* ---------------- mode toggle ---------------- */
+
+function setMode(mode) {
+  const isRoom = mode === "room";
+  chatMain.hidden = isRoom;
+  roomWrap.hidden = !isRoom;
+  document.body.classList.toggle("room-mode", isRoom);
+  modeChatBtn.classList.toggle("active", !isRoom);
+  modeRoomBtn.classList.toggle("active", isRoom);
+  modeChatBtn.setAttribute("aria-pressed", String(!isRoom));
+  modeRoomBtn.setAttribute("aria-pressed", String(isRoom));
+  try { localStorage.setItem(ROOM_MODE_KEY, mode); } catch { /* ignore */ }
+  if (isRoom) restoreRoom();
+}
+
+modeChatBtn.addEventListener("click", () => setMode("chat"));
+modeRoomBtn.addEventListener("click", () => setMode("room"));
+
+// Restore room state + last used mode.
+loadRoomState();
+try {
+  if (localStorage.getItem(ROOM_MODE_KEY) === "room") setMode("room");
+} catch { /* ignore */ }

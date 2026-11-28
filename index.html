@@ -21,6 +21,10 @@
       </div>
     </div>
     <div class="header-controls">
+      <div class="mode-toggle" role="group" aria-label="Mode">
+        <button id="mode-chat-btn" type="button" class="mode-btn active" aria-pressed="true">Chat</button>
+        <button id="mode-room-btn" type="button" class="mode-btn" aria-pressed="false">Ruang Obrolan</button>
+      </div>
       <label class="model-picker">
         <span class="visually-hidden">Choose a brain</span>
         <select id="model-select" aria-label="Choose a brain">
@@ -54,6 +58,61 @@
     </form>
     <p class="hint">Enter sends &middot; Shift+Enter new line &middot; History stays in your browser only.</p>
   </main>
+
+  <section id="room-wrap" class="room-wrap" hidden aria-label="Ruang Obrolan AI">
+    <p class="room-eyebrow">FrankenChat &middot; Ruang Obrolan AI</p>
+    <h2 id="room-topic-headline" class="room-topic">Belum ada topik</h2>
+    <p class="room-tagline">Satu ruangan, tiga AI, dan kamu — bertukar pendapat dengan tenang.</p>
+
+    <div class="room-people" id="room-people">
+      <span class="room-person you">
+        <span class="room-avatar you" aria-hidden="true">Ca</span>
+        <span><b>Ca</b><small>kamu</small></span>
+      </span>
+      <label class="room-person">
+        <input type="checkbox" class="room-participant" value="gemini" checked>
+        <span class="room-avatar" aria-hidden="true">A</span>
+        <span><b>Gemini</b><small>AI A</small></span>
+      </label>
+      <label class="room-person">
+        <input type="checkbox" class="room-participant" value="groq" checked>
+        <span class="room-avatar" aria-hidden="true">B</span>
+        <span><b>Groq</b><small>AI B</small></span>
+      </label>
+      <label class="room-person">
+        <input type="checkbox" class="room-participant" value="cohere" checked>
+        <span class="room-avatar" aria-hidden="true">C</span>
+        <span><b>Cohere</b><small>AI C</small></span>
+      </label>
+    </div>
+
+    <div class="room-topic-set">
+      <label class="visually-hidden" for="room-topic-input">Topik obrolan</label>
+      <input id="room-topic-input" type="text" placeholder="Tulis topik obrolan…" maxlength="200" autocomplete="off">
+      <button id="room-start-btn" type="button" class="btn ghost">Mulai ruangan</button>
+    </div>
+
+    <div id="room-log" class="room-log" role="log" aria-live="polite" aria-label="Room turns"></div>
+
+    <p id="room-status" class="status-line" role="status">Tulis topik, lalu kirim pendapatmu.</p>
+
+    <form id="room-composer" class="room-composer" autocomplete="off">
+      <label class="visually-hidden" for="room-input">Tulis pendapatmu</label>
+      <input id="room-input" type="text" placeholder="Tulis pendapatmu…" maxlength="4000" required>
+      <button id="room-send-btn" type="submit" class="room-send">Kirim &rarr;</button>
+    </form>
+    <div class="room-meta">
+      <label>Putaran per kirim
+        <select id="room-rounds" aria-label="Putaran per kirim">
+          <option value="1" selected>1&times;</option>
+          <option value="2">2&times;</option>
+          <option value="3">3&times;</option>
+        </select>
+      </label>
+      <button id="room-clear-btn" type="button" class="btn ghost">Bersihkan ruangan</button>
+    </div>
+    <p class="hint">Sebut satu AI dengan @Gemini, @Groq, atau @Cohere — hanya dia yang menjawab. Riwayat tersimpan di browser saja.</p>
+  </section>
 
   <div id="toast-region" class="toast-region" aria-live="assertive"></div>
 

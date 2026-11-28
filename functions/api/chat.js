@@ -25,8 +25,8 @@ const PROVIDER_TIMEOUT_MS = 25000;
 /** Keep only the last N messages so prompts stay small and fast. */
 const MAX_HISTORY_MESSAGES = 12;
 
-function toOpenAICompatible(messages) {
-  return [{ role: "system", content: SYSTEM_PROMPT }, ...messages];
+function toOpenAICompatible(messages, systemPrompt = SYSTEM_PROMPT) {
+  return [{ role: "system", content: systemPrompt }, ...messages];
 }
 
 /** Strip anything that is not a plain {role, content} chat turn. */
@@ -76,7 +76,7 @@ function requireReply(value) {
 /* returns the assistant reply text, or throws on any failure.        */
 /* ------------------------------------------------------------------ */
 
-async function callGemini(messages, env, fetchImpl) {
+async function callGemini(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
   // Gemini 3 thinks before answering: maxOutputTokens must be >= 512,
   // otherwise the thinking budget eats the whole reply and it comes back empty.
   const contents = messages.map((m) => ({
@@ -89,7 +89,7 @@ async function callGemini(messages, env, fetchImpl) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: systemPrompt }] },
         contents,
         generationConfig: { maxOutputTokens: 1024, temperature: 0.7 },
       }),
@@ -100,7 +100,7 @@ async function callGemini(messages, env, fetchImpl) {
   return requireReply(parts.map((p) => p.text || "").join(""));
 }
 
-async function callCohere(messages, env, fetchImpl) {
+async function callCohere(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
   const data = await callJson(
     "https://api.cohere.com/v2/chat",
     {
@@ -111,7 +111,7 @@ async function callCohere(messages, env, fetchImpl) {
       },
       body: JSON.stringify({
         model: "command-a-03-2025",
-        messages: toOpenAICompatible(messages),
+        messages: toOpenAICompatible(messages, systemPrompt),
         max_tokens: 1024,
         temperature: 0.7,
       }),
@@ -124,7 +124,7 @@ async function callCohere(messages, env, fetchImpl) {
   );
 }
 
-async function callGroq(messages, env, fetchImpl) {
+async function callGroq(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
   // gpt-oss is a reasoning model: give it a generous completion budget.
   const data = await callJson(
     "https://api.groq.com/openai/v1/chat/completions",
@@ -136,7 +136,7 @@ async function callGroq(messages, env, fetchImpl) {
       },
       body: JSON.stringify({
         model: "openai/gpt-oss-20b",
-        messages: toOpenAICompatible(messages),
+        messages: toOpenAICompatible(messages, systemPrompt),
         max_completion_tokens: 2048,
         temperature: 0.7,
       }),
@@ -146,7 +146,7 @@ async function callGroq(messages, env, fetchImpl) {
   return requireReply(data?.choices?.[0]?.message?.content);
 }
 
-async function callMistral(messages, env, fetchImpl) {
+async function callMistral(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
   const data = await callJson(
     "https://api.mistral.ai/v1/chat/completions",
     {
@@ -157,7 +157,7 @@ async function callMistral(messages, env, fetchImpl) {
       },
       body: JSON.stringify({
         model: "ministral-8b-latest",
-        messages: toOpenAICompatible(messages),
+        messages: toOpenAICompatible(messages, systemPrompt),
         max_tokens: 1024,
         temperature: 0.7,
       }),
@@ -167,7 +167,7 @@ async function callMistral(messages, env, fetchImpl) {
   return requireReply(data?.choices?.[0]?.message?.content);
 }
 
-async function callCloudflare(messages, env, fetchImpl) {
+async function callCloudflare(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
   const accountId = env.CLOUDFLARE_ACCOUNT_ID;
   const data = await callJson(
     `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/meta/llama-3.1-8b-instruct`,
@@ -177,14 +177,14 @@ async function callCloudflare(messages, env, fetchImpl) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${env.CLOUDFLARE_API_KEY}`,
       },
-      body: JSON.stringify({ messages: toOpenAICompatible(messages) }),
+      body: JSON.stringify({ messages: toOpenAICompatible(messages, systemPrompt) }),
     },
     fetchImpl
   );
   return requireReply(data?.result?.response);
 }
 
-async function callOpenRouter(messages, env, fetchImpl) {
+async function callOpenRouter(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
   // Free :free models are reasoning models: do NOT set max_tokens,
   // a small cap makes the whole reply disappear into reasoning.
   const data = await callJson(
@@ -199,12 +199,25 @@ async function callOpenRouter(messages, env, fetchImpl) {
       },
       body: JSON.stringify({
         model: "liquid/lfm-3-1.7b:free",
-        messages: toOpenAICompatible(messages),
+        messages: toOpenAICompatible(messages, systemPrompt),
       }),
     },
     fetchImpl
   );
   return requireReply(data?.choices?.[0]?.message?.content);
+}
+
+/**
+ * Call ONE provider directly (no fallback). Used by the room endpoint,
+ * where each participant speaks for itself and a failure means "skip
+ * this turn", not "try another brain". `systemPrompt` overrides the
+ * default FrankenChat persona for that call.
+ */
+export async function callProvider(providerId, messages, env, fetchImpl, systemPrompt) {
+  const provider = PROVIDERS.find((p) => p.id === providerId);
+  if (!provider) throw new Error(`Unknown provider: ${providerId}`);
+  if (!env[provider.envKey]) throw new Error(`Missing API key for ${providerId}`);
+  return provider.call(messages, env, fetchImpl, systemPrompt);
 }
 
 export const PROVIDERS = [
