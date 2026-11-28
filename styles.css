@@ -12,6 +12,7 @@
   --green-dim: #3fb950;
   --orange: #ff8c42;
   --purple: #a78bfa;
+  --sky: #7dd3fc;
   --border: #2c3624;
   --danger: #ff7b72;
   --radius: 14px;
@@ -396,15 +397,27 @@ body.room-mode #clear-btn { display: none; }
 .room-turn:last-child { border-bottom: none; }
 
 .room-who {
-  margin: 0 0 0.25rem;
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  padding: 0.25rem 0.6rem;
   font-size: 0.78rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
   font-weight: 700;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
 }
 .room-who em { font-style: normal; color: var(--green); }
+.room-who.you { border-color: var(--orange); }
 .room-who.you em { color: var(--orange); }
+.room-who.gemini { border-color: var(--green); }
+.room-who.gemini em { color: var(--green); }
+.room-who.groq { border-color: var(--purple); }
+.room-who.groq em { color: var(--purple); }
+.room-who.cohere { border-color: var(--sky); }
+.room-who.cohere em { color: var(--sky); }
 
 .room-body p { margin: 0 0 0.5rem; }
 .room-body p:last-child { margin-bottom: 0; }

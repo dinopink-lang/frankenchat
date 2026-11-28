@@ -333,7 +333,7 @@ function addRoomTurn(turn) {
   const div = document.createElement("div");
   div.className = `room-turn${isUser ? " you" : ""}`;
   const who = document.createElement("p");
-  who.className = `room-who${isUser ? " you" : ""}`;
+  who.className = `room-who${isUser ? " you" : turn.participant ? ` ${turn.participant}` : ""}`;
   const em = document.createElement("em");
   em.textContent = isUser ? "Ca" : turn.name;
   who.appendChild(em);
