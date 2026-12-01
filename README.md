@@ -1,6 +1,6 @@
 # FrankenChat 🧟
 
-**One chat stitched together from six free AI brains.**
+**One chat stitched together from five free AI brains.**
 
 Ask once — FrankenChat answers with the first provider that is awake.
 If that brain faints (outage, rate limit, empty reply, no credits), the
@@ -10,16 +10,17 @@ no cost.
 Built with [Kiro](https://kiro.dev) for **Kiroween 2026** (Frankenstein
 category).
 
-## The six brains (fallback order)
+## The five brains (fallback order)
 
 | # | Provider | Model | Free limit |
 |---|----------|-------|------------|
 | 1 | Gemini | `gemini-3-flash-preview` | ~20 req/day |
 | 2 | Cohere | `command-a-03-2025` | 1,000 calls/month |
 | 3 | Groq | `openai/gpt-oss-20b` | free tier |
-| 4 | Mistral | `ministral-8b-latest` | $10 credits/month |
-| 5 | Cloudflare Workers AI | `@cf/meta/llama-3.1-8b-instruct` | 10,000 Neurons/day |
-| 6 | OpenRouter | `liquid/lfm-3-1.7b:free` | 50 req/day |
+| 4 | Cloudflare Workers AI | `@cf/meta/llama-3.1-8b-instruct` | 10,000 Neurons/day |
+| 5 | OpenRouter | `liquid/lfm-3-1.7b:free` | 50 req/day |
+
+(Mistral was removed 2026-12-02: free credit exhausted, HTTP 402.)
 
 ## Run locally
 
@@ -35,11 +36,10 @@ network): `node tests/test-chat.mjs` — see `AGENTS.md`.
 ## Deploy (Cloudflare Pages, free, no card)
 
 ```bash
-# 1. Set the six provider keys as encrypted secrets (never commit them):
+# 1. Set the five provider keys as encrypted secrets (never commit them):
 wrangler pages secret put GEMINI_API_KEY
 wrangler pages secret put COHERE_API_KEY
 wrangler pages secret put GROQ_API_KEY
-wrangler pages secret put MISTRAL_API_KEY
 wrangler pages secret put CLOUDFLARE_API_KEY
 wrangler pages secret put OPENROUTER_API_KEY
 

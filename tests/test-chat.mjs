@@ -6,7 +6,6 @@ const ALL_KEYS = {
   GEMINI_API_KEY: "k-gemini",
   COHERE_API_KEY: "k-cohere",
   GROQ_API_KEY: "k-groq",
-  MISTRAL_API_KEY: "k-mistral",
   CLOUDFLARE_API_KEY: "k-cf",
   CLOUDFLARE_ACCOUNT_ID: "acc123",
   OPENROUTER_API_KEY: "k-or",
@@ -24,7 +23,6 @@ function replyFor(url) {
   if (url.includes("generativelanguage")) return { candidates: [{ content: { parts: [{ text: "from gemini" }] } }] };
   if (url.includes("api.cohere.com")) return { message: { content: [{ type: "text", text: "from cohere" }] } };
   if (url.includes("api.groq.com")) return { choices: [{ message: { content: "from groq" } }] };
-  if (url.includes("api.mistral.ai")) return { choices: [{ message: { content: "from mistral" } }] };
   if (url.includes("api.cloudflare.com")) return { result: { response: "from cloudflare" } };
   if (url.includes("openrouter.ai")) return { choices: [{ message: { content: "from openrouter" } }] };
   throw new Error("unexpected url " + url);
@@ -67,12 +65,12 @@ function check(name, cond, extra = "") {
 
 // B: all providers fail -> 502
 {
-  const f = makeFetch({ generativelanguage: 503, "api.cohere.com": 429, "api.groq.com": 500, "api.mistral.ai": 402, "api.cloudflare.com": 500, "openrouter.ai": 429 });
+  const f = makeFetch({ generativelanguage: 503, "api.cohere.com": 429, "api.groq.com": 500, "api.cloudflare.com": 500, "openrouter.ai": 429 });
   try {
     await handleChat({ messages: msgs, preferred: null }, ALL_KEYS, f);
     check("B all-fail throws 502", false, "no throw");
   } catch (e) {
-    check("B all-fail throws 502", e.status === 502 && e.attempts.length === 6, `status=${e.status} attempts=${e.attempts?.length}`);
+    check("B all-fail throws 502", e.status === 502 && e.attempts.length === 5, `status=${e.status} attempts=${e.attempts?.length}`);
   }
 }
 
@@ -109,9 +107,9 @@ function check(name, cond, extra = "") {
   }
 }
 
-// G: provider table sanity — 6 providers, chain order as designed
-check("G six providers in order",
-  PROVIDERS.map((p) => p.id).join(",") === "gemini,cohere,groq,mistral,cloudflare,openrouter",
+// G: provider table sanity — 5 providers, chain order as designed
+check("G five providers in order",
+  PROVIDERS.map((p) => p.id).join(",") === "gemini,cohere,groq,cloudflare,openrouter",
   PROVIDERS.map((p) => p.id).join(","));
 
 console.log(`\n${pass} passed, ${fail} failed`);

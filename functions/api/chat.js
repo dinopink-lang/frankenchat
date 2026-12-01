@@ -1,12 +1,13 @@
 /**
  * FrankenChat — Cloudflare Pages Function: POST /api/chat
  *
- * One endpoint, six free AI providers, one fallback chain.
+ * One endpoint, five free AI providers, one fallback chain.
  * The browser NEVER sees an API key: keys live only as Cloudflare
  * Pages secrets (env) and are used server-side here.
  *
  * Fallback order (fastest/most reliable first, scarcest last):
- *   Gemini -> Cohere -> Groq -> Mistral -> Cloudflare Workers AI -> OpenRouter
+ *   Gemini -> Cohere -> Groq -> Cloudflare Workers AI -> OpenRouter
+ *   (Mistral removed 2026-12-02: free credit exhausted, HTTP 402.)
  *
  * Response: { reply, provider, providerLabel, fallbackUsed, latencyMs, attempts }
  *   - reply: assistant text
@@ -146,27 +147,6 @@ async function callGroq(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) 
   return requireReply(data?.choices?.[0]?.message?.content);
 }
 
-async function callMistral(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
-  const data = await callJson(
-    "https://api.mistral.ai/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${env.MISTRAL_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "ministral-8b-latest",
-        messages: toOpenAICompatible(messages, systemPrompt),
-        max_tokens: 1024,
-        temperature: 0.7,
-      }),
-    },
-    fetchImpl
-  );
-  return requireReply(data?.choices?.[0]?.message?.content);
-}
-
 async function callCloudflare(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
   const accountId = env.CLOUDFLARE_ACCOUNT_ID;
   const data = await callJson(
@@ -224,7 +204,6 @@ export const PROVIDERS = [
   { id: "gemini", label: "Gemini 3 Flash", model: "gemini-3-flash-preview", envKey: "GEMINI_API_KEY", call: callGemini },
   { id: "cohere", label: "Cohere Command A", model: "command-a-03-2025", envKey: "COHERE_API_KEY", call: callCohere },
   { id: "groq", label: "Groq GPT-OSS 20B", model: "openai/gpt-oss-20b", envKey: "GROQ_API_KEY", call: callGroq },
-  { id: "mistral", label: "Mistral Ministral 8B", model: "ministral-8b-latest", envKey: "MISTRAL_API_KEY", call: callMistral },
   { id: "cloudflare", label: "Cloudflare Llama 3.1 8B", model: "@cf/meta/llama-3.1-8b-instruct", envKey: "CLOUDFLARE_API_KEY", call: callCloudflare },
   { id: "openrouter", label: "OpenRouter LFM 3 1.7B", model: "liquid/lfm-3-1.7b:free", envKey: "OPENROUTER_API_KEY", call: callOpenRouter },
 ];
