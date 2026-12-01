@@ -193,7 +193,7 @@ async function sendMessage(event) {
     }
   } catch (err) {
     typing.remove();
-    addMessage("assistant", "All five brains fainted at once. Please wait a moment and try again — the monster usually wakes up fast.");
+    addMessage("assistant", "All six brains fainted at once. Please wait a moment and try again — the monster usually wakes up fast.");
     statusLine.textContent = `Error: ${err.message}`;
   } finally {
     setBusy(false);

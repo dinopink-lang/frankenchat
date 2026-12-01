@@ -1,13 +1,16 @@
 /**
  * FrankenChat — Cloudflare Pages Function: POST /api/chat
  *
- * One endpoint, five free AI providers, one fallback chain.
+ * One endpoint, six free AI providers, one fallback chain.
  * The browser NEVER sees an API key: keys live only as Cloudflare
  * Pages secrets (env) and are used server-side here.
  *
  * Fallback order (fastest/most reliable first, scarcest last):
- *   Gemini -> Cohere -> Groq -> Cloudflare Workers AI -> OpenRouter
- *   (Mistral removed 2026-12-02: free credit exhausted, HTTP 402.)
+ *   Gemini -> Cohere -> Groq -> Cloudflare Workers AI -> OpenRouter -> Nemotron
+ *   (Mistral removed 2026-12-02: free credit exhausted, HTTP 402;
+ *    new Mistral account needs a paid subscription, HTTP 402.
+ *    Nemotron added 2026-12-02 as the 6th brain, free via OpenRouter,
+ *    shares the OPENROUTER_API_KEY with the LFM entry.)
  *
  * Response: { reply, provider, providerLabel, fallbackUsed, latencyMs, attempts }
  *   - reply: assistant text
@@ -187,6 +190,31 @@ async function callOpenRouter(messages, env, fetchImpl, systemPrompt = SYSTEM_PR
   return requireReply(data?.choices?.[0]?.message?.content);
 }
 
+async function callNemotron(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
+  // NVIDIA Nemotron 3.5 Lightning, free via OpenRouter. Same key as the
+  // LFM entry (OPENROUTER_API_KEY); the :free models share one daily
+  // quota, so this brain sits last in the chain. Also a reasoning model:
+  // do NOT set max_tokens.
+  const data = await callJson(
+    "https://openrouter.ai/api/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+        "HTTP-Referer": "https://frankenchat.pages.dev",
+        "X-Title": "FrankenChat",
+      },
+      body: JSON.stringify({
+        model: "nvidia/nemotron-3.5-lightning:free",
+        messages: toOpenAICompatible(messages, systemPrompt),
+      }),
+    },
+    fetchImpl
+  );
+  return requireReply(data?.choices?.[0]?.message?.content);
+}
+
 /**
  * Call ONE provider directly (no fallback). Used by the room endpoint,
  * where each participant speaks for itself and a failure means "skip
@@ -206,6 +234,7 @@ export const PROVIDERS = [
   { id: "groq", label: "Groq GPT-OSS 20B", model: "openai/gpt-oss-20b", envKey: "GROQ_API_KEY", call: callGroq },
   { id: "cloudflare", label: "Cloudflare Llama 3.1 8B", model: "@cf/meta/llama-3.1-8b-instruct", envKey: "CLOUDFLARE_API_KEY", call: callCloudflare },
   { id: "openrouter", label: "OpenRouter LFM 3 1.7B", model: "liquid/lfm-3-1.7b:free", envKey: "OPENROUTER_API_KEY", call: callOpenRouter },
+  { id: "nemotron", label: "Nemotron 3.5 Lightning", model: "nvidia/nemotron-3.5-lightning:free", envKey: "OPENROUTER_API_KEY", call: callNemotron },
 ];
 
 /**

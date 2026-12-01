@@ -70,7 +70,7 @@ function check(name, cond, extra = "") {
     await handleChat({ messages: msgs, preferred: null }, ALL_KEYS, f);
     check("B all-fail throws 502", false, "no throw");
   } catch (e) {
-    check("B all-fail throws 502", e.status === 502 && e.attempts.length === 5, `status=${e.status} attempts=${e.attempts?.length}`);
+    check("B all-fail throws 502", e.status === 502 && e.attempts.length === 6, `status=${e.status} attempts=${e.attempts?.length}`);
   }
 }
 
@@ -107,9 +107,9 @@ function check(name, cond, extra = "") {
   }
 }
 
-// G: provider table sanity — 5 providers, chain order as designed
-check("G five providers in order",
-  PROVIDERS.map((p) => p.id).join(",") === "gemini,cohere,groq,cloudflare,openrouter",
+// G: provider table sanity — 6 providers, chain order as designed
+check("G six providers in order",
+  PROVIDERS.map((p) => p.id).join(",") === "gemini,cohere,groq,cloudflare,openrouter,nemotron",
   PROVIDERS.map((p) => p.id).join(","));
 
 console.log(`\n${pass} passed, ${fail} failed`);
