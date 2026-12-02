@@ -13,10 +13,14 @@
 1. Gemini — `gemini-3-flash-preview` (key `GEMINI_API_KEY`)
 2. Cohere — `command-a-03-2025` (key `COHERE_API_KEY`)
 3. Groq — `openai/gpt-oss-20b` (key `GROQ_API_KEY`)
-4. Mistral — `ministral-8b-latest` (key `MISTRAL_API_KEY`)
-5. Cloudflare Workers AI — `@cf/meta/llama-3.1-8b-instruct`
+4. Cloudflare Workers AI — `@cf/meta/llama-3.1-8b-instruct`
    (key `CLOUDFLARE_API_KEY`, account `CLOUDFLARE_ACCOUNT_ID`)
-6. OpenRouter — `liquid/lfm-3-1.7b:free` (key `OPENROUTER_API_KEY`)
+5. OpenRouter — `liquid/lfm-3-1.7b:free` (key `OPENROUTER_API_KEY`)
+6. Nemotron — `nvidia/nemotron-3.5-lightning:free` (key `OPENROUTER_API_KEY`,
+   shared with OpenRouter — same key, same 50 req/day pool)
+
+Mistral was removed 2026-12-02 (free credit exhausted, HTTP 402; a new
+account needs a paid subscription). Nemotron replaced it as the 6th brain.
 
 ## Provider quirks (verified 2026-11-28, do not "fix" by guessing)
 - **Gemini** thinks before answering: `maxOutputTokens` must be >= 512,
@@ -24,14 +28,12 @@
   system prompt goes in `systemInstruction`.
 - **Cohere** uses its own `/v2/chat` format (not OpenAI-compatible).
   `command-r` is retired (404) — never use it.
-- **Groq** (`gpt-oss-20b`) and **OpenRouter** (`liquid/lfm-3-1.7b:free`) are
-  reasoning models: give Groq a generous `max_completion_tokens` and do
-  NOT set `max_tokens` at all for OpenRouter, or the reply vanishes into
-  reasoning tokens.
-- **Mistral** 429 means "wait 30s or switch provider" — the chain does the
-  switching. A 402 means the free credits are gone; the chain skips it.
-- **OpenRouter** free models are limited to 50 requests/day; that is why
-  it is last in the chain.
+- **Groq** (`gpt-oss-20b`), **OpenRouter** (`liquid/lfm-3-1.7b:free`), and
+  **Nemotron** (`nvidia/nemotron-3.5-lightning:free`) are reasoning models:
+  give Groq a generous `max_completion_tokens` and do NOT set `max_tokens`
+  at all for OpenRouter, or the reply vanishes into reasoning tokens.
+- **OpenRouter** free models are limited to 50 requests/day (shared by
+  the LFM and Nemotron entries); that is why they are last in the chain.
 - **Cloudflare Workers AI** free plan: 10,000 Neurons/day.
 
 ## Rules

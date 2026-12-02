@@ -259,20 +259,21 @@ export async function handleChat({ messages, preferred }, env, fetchImpl) {
     }
   }
   const attempts = [];
-  let firstTried = null;
   for (const provider of order) {
     if (!env[provider.envKey]) {
       attempts.push({ provider: provider.id, ok: false, error: "missing API key" });
       continue;
     }
-    if (!firstTried) firstTried = provider.id;
     try {
       const reply = await provider.call(clean, env, fetchImpl);
       return {
         reply,
         provider: provider.id,
         providerLabel: provider.label,
-        fallbackUsed: provider.id !== firstTried,
+        // Any earlier failure (HTTP error, empty reply, or a missing key
+        // for the visitor's picked brain) means a fallback happened —
+        // even when the winner is the first provider that *has* a key.
+        fallbackUsed: attempts.length > 0,
         latencyMs: Date.now() - started,
         attempts,
       };

@@ -23,7 +23,7 @@ No sign-up, no API key from the user, no cost.
 - WHEN the visitor picks a brain from the model selector, THE SYSTEM SHALL
   try that provider first and fall back through the chain on failure.
 - WHEN "Auto" is selected, THE SYSTEM SHALL try providers in chain order
-  (Gemini, Cohere, Groq, Mistral, Cloudflare, OpenRouter).
+  (Gemini, Cohere, Groq, Cloudflare, OpenRouter, Nemotron).
 - WHEN the visitor changes the model, THE SYSTEM SHALL remember the choice
   in localStorage for the next visit.
 

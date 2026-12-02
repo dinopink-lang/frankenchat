@@ -17,8 +17,10 @@
   - [x] All providers fail → throws 502 with attempt list
   - [x] Missing API key → provider skipped, no network call
 - [ ] 4. Live end-to-end test on the deployed URL (tomorrow)
-  - [ ] Send one chat with Auto and confirm a real provider answers
+  - [x] Send one chat with Auto and confirm a real provider answers
+        (2026-12-02 re-test: Gemini/Cohere/Groq answer; see design.md)
   - [ ] Temporarily break the first provider (bad key in a preview env) and
         confirm the toast + fallback badge appear
-  - [ ] Decide on Mistral: refill free credits or drop it from the chain
-        before submitting (a permanently-402 provider is dead weight)
+  - [x] Decide on Mistral: DECIDED 2026-12-02 — dropped from the chain,
+        replaced by Nemotron 3.5 Lightning (free via OpenRouter, same key
+        as the LFM entry). Still needs its Pages secret set (see design.md).

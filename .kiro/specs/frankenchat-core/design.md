@@ -43,7 +43,7 @@ browser ──POST /api/chat {messages, model}──▶ Pages Function
    ▲                                              │ tries in order
    │ {reply, provider, fallbackUsed, latency}     ▼
    └────────────── renders reply ◀──── Gemini → Cohere → Groq →
-                                        Mistral → Cloudflare → OpenRouter
+                                        Cloudflare → OpenRouter → Nemotron
 ```
 
 ## Error handling

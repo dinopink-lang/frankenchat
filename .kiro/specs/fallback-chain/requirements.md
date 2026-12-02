@@ -9,7 +9,7 @@ limit, empty reply, or exhausted free credit must never break the chat.
 
 ### Chain order
 - THE SYSTEM SHALL try providers in this order: Gemini, Cohere, Groq,
-  Mistral, Cloudflare Workers AI, OpenRouter.
+  Cloudflare Workers AI, OpenRouter, Nemotron.
 - WHEN the visitor picks a specific brain, THE SYSTEM SHALL try that
   provider first and then continue with the remaining providers in the
   same relative order.

@@ -107,6 +107,14 @@ function check(name, cond, extra = "") {
   }
 }
 
+// H: picked brain has no key -> next brain answers, fallbackUsed true
+{
+  const env = { GEMINI_API_KEY: "k-gemini" };
+  const f = makeFetch();
+  const r = await handleChat({ messages: msgs, preferred: "nemotron" }, env, f);
+  check("H picked brain missing key falls back", r.provider === "gemini" && r.fallbackUsed === true && r.attempts[0].provider === "nemotron", JSON.stringify(r));
+}
+
 // G: provider table sanity — 6 providers, chain order as designed
 check("G six providers in order",
   PROVIDERS.map((p) => p.id).join(",") === "gemini,cohere,groq,cloudflare,openrouter,nemotron",

@@ -12,9 +12,12 @@ and no real keys needed for tests.
 | 1 | Gemini | `gemini-3-flash-preview` | `GEMINI_API_KEY` | maxOutputTokens ≥ 512; roles user/model; systemInstruction |
 | 2 | Cohere | `command-a-03-2025` | `COHERE_API_KEY` | Own `/v2/chat` format; 1000 calls/month trial |
 | 3 | Groq | `openai/gpt-oss-20b` | `GROQ_API_KEY` | OpenAI-compatible; reasoning model, generous budget |
-| 4 | Mistral | `ministral-8b-latest` | `MISTRAL_API_KEY` | OpenAI-compatible; 429 → next; 402 = credits gone |
-| 5 | Cloudflare | `@cf/meta/llama-3.1-8b-instruct` | `CLOUDFLARE_API_KEY` + `CLOUDFLARE_ACCOUNT_ID` | Workers AI, 10k Neurons/day |
-| 6 | OpenRouter | `liquid/lfm-3-1.7b:free` | `OPENROUTER_API_KEY` | No max_tokens; 50 req/day — last resort |
+| 4 | Cloudflare | `@cf/meta/llama-3.1-8b-instruct` | `CLOUDFLARE_API_KEY` + `CLOUDFLARE_ACCOUNT_ID` | Workers AI, 10k Neurons/day |
+| 5 | OpenRouter | `liquid/lfm-3-1.7b:free` | `OPENROUTER_API_KEY` | No max_tokens; 50 req/day shared with #6 |
+| 6 | Nemotron | `nvidia/nemotron-3.5-lightning:free` | `OPENROUTER_API_KEY` | No max_tokens; 50 req/day shared with #5 — last resort |
+
+Mistral was removed 2026-12-02 (free credit exhausted, HTTP 402; a new
+account needs a paid subscription). Nemotron replaced it as the 6th brain.
 
 Order rationale: fastest/most generous free tiers first; the scarcest
 (OpenRouter, 50/day) last so everyday traffic rarely touches it.
@@ -22,12 +25,10 @@ Order rationale: fastest/most generous free tiers first; the scarcest
 ## Attempt algorithm
 ```
 order = preferred ? [preferred, ...rest] : CHAIN
-firstTried = null
 for provider in order:
     if env key missing: record {ok:false, error:"missing API key"}; continue
-    firstTried ??= provider.id
     try reply = await provider.call(messages, env, fetch)  // 25s timeout
-        return {reply, provider, fallbackUsed: provider.id !== firstTried,
+        return {reply, provider, fallbackUsed: attempts.length > 0,
                 latencyMs, attempts}
     catch e: record {provider, ok:false, error: message}
 throw 502 "All providers failed: ..." with attempts
@@ -52,4 +53,10 @@ the provider's message (truncated to 200 chars, never a key).
   must throw 502; a missing key must be skipped without a network call.
 - Live smoke tests (2026-11-28): Gemini ✅, Cohere ✅, Groq ✅,
   Cloudflare ✅, OpenRouter ✅, Mistral ❌ HTTP 402 (free credits
-  exhausted — the chain skips it live until credits are refilled).
+  exhausted — removed from the chain 2026-12-02, replaced by Nemotron).
+- Live re-test (2026-12-02, one short call per brain): Gemini ✅, Cohere ✅,
+  Groq ✅, Cloudflare ❌ missing API key (secret not set in Pages),
+  OpenRouter ❌ missing API key, Nemotron ❌ missing API key (shares the
+  OpenRouter key). AI Room: Gemini + Groq + Cohere all answered ✅.
+  The chain still answers via fallback, but only 3 of 6 brains are live
+  until the Cloudflare + OpenRouter secrets are set in Pages.
