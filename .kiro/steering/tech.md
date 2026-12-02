@@ -13,7 +13,7 @@
 1. Gemini — `gemini-3-flash-preview` (key `GEMINI_API_KEY`)
 2. Cohere — `command-a-03-2025` (key `COHERE_API_KEY`)
 3. Groq — `openai/gpt-oss-20b` (key `GROQ_API_KEY`)
-4. Cloudflare Workers AI — `@cf/meta/llama-3.1-8b-instruct`
+4. Cloudflare Workers AI — `@cf/meta/llama-4-scout-17b-16e-instruct`
    (key `CLOUDFLARE_API_KEY`, account `CLOUDFLARE_ACCOUNT_ID`)
 5. OpenRouter — `liquid/lfm-3-1.7b:free` (key `OPENROUTER_API_KEY`)
 6. Nemotron — `nvidia/nemotron-3.5-lightning:free` (key `OPENROUTER_API_KEY`,

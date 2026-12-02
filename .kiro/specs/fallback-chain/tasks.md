@@ -10,7 +10,7 @@
   - [x] Cohere `command-a-03-2025` — OK ("Empat.")
   - [x] Groq `openai/gpt-oss-20b` — OK ("4")
   - [x] Mistral `ministral-8b-latest` — FAILED, HTTP 402 (free credits exhausted)
-  - [x] Cloudflare `@cf/meta/llama-3.1-8b-instruct` — OK ("Empat.")
+  - [x] Cloudflare `@cf/meta/llama-4-scout-17b-16e-instruct` — OK ("Empat.")
   - [x] OpenRouter `liquid/lfm-3-1.7b:free` — OK ("Empat")
 - [x] 3. Mock-fetch tests of `handleChat()` (Node, no keys)
   - [x] First provider fails (503) → second answers, `fallbackUsed: true`

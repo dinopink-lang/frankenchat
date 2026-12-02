@@ -17,7 +17,7 @@ category).
 | 1 | Gemini | `gemini-3-flash-preview` | ~20 req/day |
 | 2 | Cohere | `command-a-03-2025` | 1,000 calls/month |
 | 3 | Groq | `openai/gpt-oss-20b` | free tier |
-| 4 | Cloudflare Workers AI | `@cf/meta/llama-3.1-8b-instruct` | 10,000 Neurons/day |
+| 4 | Cloudflare Workers AI | `@cf/meta/llama-4-scout-17b-16e-instruct` | 10,000 Neurons/day |
 | 5 | OpenRouter | `liquid/lfm-3-1.7b:free` | 50 req/day (shared with #6) |
 | 6 | Nemotron (via OpenRouter) | `nvidia/nemotron-3.5-lightning:free` | 50 req/day (shared with #5) |
 

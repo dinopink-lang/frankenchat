@@ -12,7 +12,7 @@ and no real keys needed for tests.
 | 1 | Gemini | `gemini-3-flash-preview` | `GEMINI_API_KEY` | maxOutputTokens ≥ 512; roles user/model; systemInstruction |
 | 2 | Cohere | `command-a-03-2025` | `COHERE_API_KEY` | Own `/v2/chat` format; 1000 calls/month trial |
 | 3 | Groq | `openai/gpt-oss-20b` | `GROQ_API_KEY` | OpenAI-compatible; reasoning model, generous budget |
-| 4 | Cloudflare | `@cf/meta/llama-3.1-8b-instruct` | `CLOUDFLARE_API_KEY` + `CLOUDFLARE_ACCOUNT_ID` | Workers AI, 10k Neurons/day |
+| 4 | Cloudflare | `@cf/meta/llama-4-scout-17b-16e-instruct` | `CLOUDFLARE_API_KEY` + `CLOUDFLARE_ACCOUNT_ID` | Workers AI, 10k Neurons/day |
 | 5 | OpenRouter | `liquid/lfm-3-1.7b:free` | `OPENROUTER_API_KEY` | No max_tokens; 50 req/day shared with #6 |
 | 6 | Nemotron | `nvidia/nemotron-3.5-lightning:free` | `OPENROUTER_API_KEY` | No max_tokens; 50 req/day shared with #5 — last resort |
 
