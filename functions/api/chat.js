@@ -283,6 +283,7 @@ export async function handleChat({ messages, preferred }, env, fetchImpl) {
         ok: false,
         error: String(err.message || err).slice(0, 200),
       });
+      console.error("FrankenChat provider failed:", provider.id, err.message);
     }
   }
   const err = new Error(
