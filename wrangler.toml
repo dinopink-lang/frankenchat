@@ -12,4 +12,4 @@ compatibility_date = "2026-11-28"
 #   wrangler pages secret put GROQ_API_KEY
 #   wrangler pages secret put CLOUDFLARE_API_KEY
 #   wrangler pages secret put OPENROUTER_API_KEY
-CLOUDFLARE_ACCOUNT_ID = "91af57b2f0ea5cd2530cb917189176bf"
+CLOUDFLARE_ACCOUNT_ID = "6d53c81fb2671f0e20bc88ede581b620"
