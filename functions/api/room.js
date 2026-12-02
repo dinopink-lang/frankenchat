@@ -10,6 +10,21 @@
  * NOT a participant: its free credit is exhausted (HTTP 402).
  * Keys live only as Cloudflare Pages secrets (env), never in logs.
  *
+ * SUBSTITUTES (added 2026-12-02): a participant that fails mid-round
+ * (HTTP 429 quota, timeout, any error — or a missing key) is REPLACED
+ * for that slot by the first unused substitute brain from the Chat
+ * chain — Cloudflare, then OpenRouter, then Nemotron. The room still
+ * has exactly 3 speakers per round, and the turn carries the
+ * substitute's real id/label (the UI shows who actually answered),
+ * keeping the slot's letter (A/B/C) so speaking order is preserved.
+ * A substitute is used at most once per round. If every substitute
+ * also fails, the slot is recorded in `skipped` as before.
+ * The @-mention (`only`) case is NOT substituted: the visitor asked
+ * for one specific AI, so a different brain answering in its name
+ * would be dishonest.
+ * HTTP 502 only when no turn was produced at all — i.e. every
+ * participant AND every substitute failed.
+ *
  * Request:  { topic, participants?, rounds?, history?, only? }
  *   - topic: string, the discussion topic (required)
  *   - participants: ["gemini", "groq", "cohere"] (default: all three;
@@ -21,9 +36,12 @@
  *
  * Response: { topic, participants, rounds, turns, skipped, latencyMs }
  *   - turns: [{ participant, provider, label, letter, text, latencyMs }]
- *   - skipped: [{ participant, error }] — a failed brain is skipped,
- *     the room goes on without it (fallback spirit, not fatal)
- * HTTP 502 only when every participant failed and no turn was produced.
+ *   - skipped: [{ participant, error, substitutedBy? }] — a participant
+ *     that failed to answer; when a substitute filled its slot,
+ *     `substitutedBy` names who actually spoke. The room goes on
+ *     (fallback spirit, not fatal).
+ * HTTP 502 only when every participant AND every substitute failed
+ * and no turn was produced.
  */
 
 import { PROVIDERS, callProvider } from "./chat.js";
@@ -34,6 +52,17 @@ export const ROOM_PARTICIPANTS = [
   { id: "groq", letter: "B", label: "Groq", envKey: "GROQ_API_KEY" },
   { id: "cohere", letter: "C", label: "Cohere", envKey: "COHERE_API_KEY" },
 ];
+
+/**
+ * Substitute brains, tried in order when a participant fails.
+ * These are the Chat-chain providers that are NOT room participants.
+ * Labels/envKeys come from PROVIDERS in chat.js (single source of truth).
+ */
+export const ROOM_SUBSTITUTES = ["cloudflare", "openrouter", "nemotron"];
+
+function providerInfo(id) {
+  return PROVIDERS.find((p) => p.id === id) || null;
+}
 
 const MAX_HISTORY_TURNS = 30;
 const MAX_ROUNDS = 3;
@@ -82,6 +111,60 @@ function buildMessages(topic, transcript, selfId) {
   ];
 }
 
+/**
+ * Try to fill one speaking slot: the participant first, then each
+ * unused substitute in order. Returns { turn, substitutedBy, errors }
+ * on success, or { turn: null, errors } when every candidate failed.
+ * `usedThisRound` holds provider ids already speaking this round, so a
+ * substitute never speaks twice in one round. When allowSubstitutes is
+ * false (the @-mention case) only the requested participant is tried.
+ * The primary keeps its short room label ("Gemini"); a substitute is
+ * shown under its real provider label so the UI never misattributes
+ * a reply. The slot's letter (A/B/C) is kept either way.
+ */
+async function trySpeak(slot, transcript, topic, env, fetchImpl, usedThisRound, allowSubstitutes) {
+  const candidateIds = allowSubstitutes
+    ? [slot.id, ...ROOM_SUBSTITUTES]
+    : [slot.id];
+  const errors = [];
+  for (const candidateId of candidateIds) {
+    if (candidateId !== slot.id && usedThisRound.has(candidateId)) continue;
+    const info = providerInfo(candidateId);
+    if (!info) continue;
+    if (!env[info.envKey]) {
+      errors.push(`${candidateId} (missing API key)`);
+      continue;
+    }
+    const speakerLabel = candidateId === slot.id ? slot.label : info.label;
+    const turnStarted = Date.now();
+    try {
+      const messages = buildMessages(topic, transcript, candidateId);
+      const text = await callProvider(
+        candidateId,
+        messages,
+        env,
+        fetchImpl,
+        roomSystemPrompt({ label: speakerLabel, letter: slot.letter }, topic)
+      );
+      return {
+        turn: {
+          participant: candidateId,
+          provider: candidateId,
+          label: speakerLabel,
+          letter: slot.letter,
+          text: text.trim(),
+          latencyMs: Date.now() - turnStarted,
+        },
+        substitutedBy: candidateId === slot.id ? null : candidateId,
+        errors,
+      };
+    } catch (err) {
+      errors.push(`${candidateId} (${String(err.message || err).slice(0, 120)})`);
+    }
+  }
+  return { turn: null, errors };
+}
+
 export async function handleRoom({ topic, participants, rounds, history, only }, env, fetchImpl) {
   const cleanTopic = typeof topic === "string" ? topic.trim().slice(0, 1000) : "";
   if (cleanTopic === "") {
@@ -116,41 +199,41 @@ export async function handleRoom({ topic, participants, rounds, history, only },
   const skipped = [];
 
   for (let round = 0; round < cleanRounds; round++) {
+    const usedThisRound = new Set();
     for (const participant of speaking) {
-      if (!env[participant.envKey]) {
-        skipped.push({ participant: participant.id, error: "missing API key" });
-        continue;
-      }
-      const turnStarted = Date.now();
-      try {
-        const messages = buildMessages(cleanTopic, transcript, participant.id);
-        const text = await callProvider(
-          participant.id,
-          messages,
-          env,
-          fetchImpl,
-          roomSystemPrompt(participant, cleanTopic)
-        );
-        const turn = {
-          participant: participant.id,
-          provider: participant.id,
-          label: participant.label,
-          letter: participant.letter,
-          text: text.trim(),
-          latencyMs: Date.now() - turnStarted,
-        };
-        turns.push(turn);
-        transcript.push({
-          role: "ai",
-          name: participant.label,
-          participant: participant.id,
-          text: turn.text,
-        });
-      } catch (err) {
-        // One brain fainting must not kill the room: skip and continue.
+      const { turn, substitutedBy, errors } = await trySpeak(
+        participant,
+        transcript,
+        cleanTopic,
+        env,
+        fetchImpl,
+        usedThisRound,
+        !only // @-mention: only the requested AI may answer
+      );
+      if (!turn) {
+        // Every candidate for this slot failed: skip, room goes on.
         skipped.push({
           participant: participant.id,
-          error: String(err.message || err).slice(0, 200),
+          error: errors.join("; ").slice(0, 200),
+        });
+        continue;
+      }
+      usedThisRound.add(turn.participant);
+      turns.push(turn);
+      transcript.push({
+        role: "ai",
+        name: turn.label,
+        participant: turn.participant,
+        text: turn.text,
+      });
+      if (substitutedBy) {
+        // The slot was filled by a substitute: record the original
+        // participant as skipped (the UI already announces this), and
+        // note who actually answered.
+        skipped.push({
+          participant: participant.id,
+          error: errors.join("; ").slice(0, 200),
+          substitutedBy,
         });
       }
     }

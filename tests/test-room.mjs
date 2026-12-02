@@ -85,15 +85,20 @@ function check(name, cond, extra = "") {
     cohereCall ? cohereCall.body.slice(0, 200) : "no cohere call");
 }
 
-// C: a failed provider is skipped, not fatal
+// C: a failed provider is SUBSTITUTED, not skipped silently — the
+// first unused substitute (Cloudflare) fills its slot, keeping the
+// slot's letter, and the turn carries the substitute's real label.
 {
   const f = makeFetch({ "api.groq.com": 500 });
   const r = await handleRoom(base, ALL_KEYS, f);
-  check("C groq skipped, room continues",
-    r.turns.map((t) => t.participant).join(",") === "gemini,cohere",
+  check("C groq substituted by cloudflare",
+    r.turns.map((t) => t.participant).join(",") === "gemini,cloudflare,cohere",
     JSON.stringify(r.turns.map((t) => t.participant)));
-  check("C skipped lists groq",
-    r.skipped.length === 1 && r.skipped[0].participant === "groq",
+  check("C substitute keeps slot letter, real label",
+    r.turns[1].letter === "B" && r.turns[1].label === "Cloudflare Llama 4 Scout 17B",
+    JSON.stringify(r.turns[1]));
+  check("C skipped lists groq + substitutedBy",
+    r.skipped.length === 1 && r.skipped[0].participant === "groq" && r.skipped[0].substitutedBy === "cloudflare",
     JSON.stringify(r.skipped));
 }
 
@@ -143,9 +148,9 @@ function check(name, cond, extra = "") {
     lastGemini ? lastGemini.body.slice(0, 200) : "no gemini call");
 }
 
-// H: all participants fail -> 502
+// H: all participants AND all substitutes fail -> 502
 {
-  const f = makeFetch({ generativelanguage: 503, "api.cohere.com": 429, "api.groq.com": 500 });
+  const f = makeFetch({ generativelanguage: 503, "api.cohere.com": 429, "api.groq.com": 500, "api.cloudflare.com": 500, "openrouter.ai": 429 });
   try {
     await handleRoom(base, ALL_KEYS, f);
     check("H all-fail throws 502", false, "no throw");
@@ -164,6 +169,69 @@ check("I three room participants, no mistral",
   const f = makeFetch();
   const r = await handleRoom({ ...base, rounds: 9 }, ALL_KEYS, f);
   check("J rounds clamped to 3", r.rounds === 3 && r.turns.length === 9, `rounds=${r.rounds} turns=${r.turns.length}`);
+}
+
+// K: all three primaries fail (the 23:25 WITA incident) — substitutes
+// fill every slot, the room never goes silent
+{
+  const f = makeFetch({ generativelanguage: 429, "api.groq.com": 500, "api.cohere.com": 429 });
+  const r = await handleRoom(base, ALL_KEYS, f);
+  check("K all primaries fail, substitutes speak",
+    r.turns.map((t) => t.participant).join(",") === "cloudflare,openrouter,nemotron",
+    JSON.stringify(r.turns.map((t) => t.participant)));
+  check("K three turns, all substituted",
+    r.turns.length === 3 && r.skipped.length === 3 && r.skipped.every((s) => s.substitutedBy),
+    `turns=${r.turns.length} skipped=${JSON.stringify(r.skipped)}`);
+  check("K substitute labels are real provider labels",
+    r.turns.map((t) => t.label).join("|") === "Cloudflare Llama 4 Scout 17B|OpenRouter LFM 3 1.7B|Nemotron 3.5 Lightning",
+    JSON.stringify(r.turns.map((t) => t.label)));
+  check("K slot letters kept A-B-C",
+    r.turns.map((t) => t.letter).join(",") === "A,B,C",
+    JSON.stringify(r.turns.map((t) => t.letter)));
+}
+
+// L: a substitute speaks at most once per round — two primaries fail,
+// the second slot gets the NEXT substitute, not the same one twice
+{
+  const f = makeFetch({ generativelanguage: 429, "api.groq.com": 500 });
+  const r = await handleRoom(base, ALL_KEYS, f);
+  check("L substitutes used once each per round",
+    r.turns.map((t) => t.participant).join(",") === "cloudflare,openrouter,cohere",
+    JSON.stringify(r.turns.map((t) => t.participant)));
+}
+
+// M: @-mention (only) is NOT substituted — the visitor asked for one
+// specific AI, so a different brain must not answer in its name
+{
+  const f = makeFetch({ "api.groq.com": 500 });
+  try {
+    await handleRoom({ ...base, only: "groq" }, ALL_KEYS, f);
+    check("M only groq failing throws, no substitute", false, "no throw");
+  } catch (e) {
+    check("M only groq failing throws, no substitute",
+      e.status === 502 && f.calls.length === 1 && !f.calls.some((c) => c.url.includes("cloudflare") || c.url.includes("openrouter")),
+      `status=${e.status} calls=${f.calls.length}`);
+  }
+}
+
+// N: a primary recovers in the next round — substitution is per-round,
+// so round 2 tries the original participant first again
+{
+  let groqCalls = 0;
+  const f = makeFetch();
+  const origFn = f;
+  const countingFetch = async (url, options) => {
+    if (url.includes("api.groq.com")) {
+      groqCalls++;
+      if (groqCalls === 1) return mockRes(500, { error: { message: "simulated failure" } });
+    }
+    return origFn(url, options);
+  };
+  countingFetch.calls = f.calls;
+  const r = await handleRoom({ ...base, rounds: 2 }, ALL_KEYS, countingFetch);
+  check("N round 2 retries the original first",
+    r.turns.map((t) => t.participant).join(",") === "gemini,cloudflare,cohere,gemini,groq,cohere",
+    JSON.stringify(r.turns.map((t) => t.participant)));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

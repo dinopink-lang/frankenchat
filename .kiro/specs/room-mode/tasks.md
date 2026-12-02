@@ -7,8 +7,11 @@
 - [x] 2. Build the room proxy
   - [x] Implement `functions/api/room.js` (`onRequest`, `handleRoom`, `buildMessages`, `roomSystemPrompt`)
   - [x] Fixed participant order Gemini (A) → Groq (B) → Cohere (C); Mistral excluded
-  - [x] Failed participant is skipped (recorded in `skipped`), room continues; 502 only when all fail
+  - [x] Failed participant is substituted for its slot (Cloudflare → OpenRouter → Nemotron), room continues; 502 only when all fail
   - [x] Validate topic (400 when empty), cap rounds 1–3 and history (30 turns)
+- [x] 8. Room substitutes (2026-12-02, after the room went fully silent on 2 Dec 23:25 WITA when Gemini hit HTTP 429)
+  - [x] `ROOM_SUBSTITUTES` in `functions/api/room.js`: a failed participant is replaced per-slot by the first unused substitute; substitute keeps the slot letter, speaks under its real label, at most once per round; @-mention is never substituted
+  - [x] `node tests/test-room.mjs` — 24/24 (substitution, all-primaries-fail, once-per-round, no-substitute-on-mention, retry-next-round) + `node tests/test-chat.mjs` — 9/9
 - [x] 3. Build the room frontend (F-Gelap design)
   - [x] Add the mode toggle ("Chat" / "AI Room") to `index.html`
   - [x] Add the room view: serif topic headline, participant row, topic input, turns log, thin-line composer, rounds selector
@@ -17,7 +20,7 @@
   - [x] Confirm no `innerHTML` is used with model output (DOM nodes only)
 - [x] 4. Tests + syntax checks (local, 2026-11-29)
   - [x] `node --check app.js`, `node --check functions/api/chat.js`, `node --check functions/api/room.js`
-  - [x] `node tests/test-room.mjs` — turn order, history, skip-on-failure, @-mention, Mistral exclusion
+  - [x] `node tests/test-room.mjs` — turn order, history, substitution-on-failure, @-mention, Mistral exclusion
   - [x] `node tests/test-chat.mjs` — existing fallback-chain tests still pass
   - [x] Serve the static files locally and confirm the page + room view load without console errors
 - [ ] 5. Deploy to Cloudflare Pages (blocked — token lacks Pages permissions, separate task)

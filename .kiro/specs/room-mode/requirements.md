@@ -33,12 +33,17 @@ Mistral is NOT a room participant: its free credit is exhausted
 - THE SYSTEM SHALL run the turns in order Gemini (A) → Groq (B) →
   Cohere (C), one turn per participant per round.
 - WHEN a participant's provider fails or times out, THE SYSTEM SHALL
-  skip that turn and continue with the next participant, and THEN tell
-  the visitor which AI was skipped.
-- WHEN every participant fails, THE SYSTEM SHALL show a friendly
-  message and keep the room history intact.
+  replace it for that slot with the first unused substitute brain
+  from the Chat chain (Cloudflare, then OpenRouter, then Nemotron),
+  keeping the slot's letter and showing the substitute's real name,
+  and THEN tell the visitor which AI was skipped and who answered
+  in its place. Only when every substitute also fails SHALL the
+  system skip that turn and continue with the next participant.
+- WHEN every participant AND every substitute fails, THE SYSTEM SHALL
+  show a friendly message and keep the room history intact.
 - WHEN the visitor starts a message with @Gemini, @Groq, or @Cohere
-  (or @A, @B, @C), THE SYSTEM SHALL ask only that AI to answer once.
+  (or @A, @B, @C), THE SYSTEM SHALL ask only that AI to answer once,
+  and SHALL NOT substitute a different brain for it.
 
 ### History
 - WHEN the visitor reloads the page, THE SYSTEM SHALL restore the room
