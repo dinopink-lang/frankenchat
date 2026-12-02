@@ -153,7 +153,7 @@ async function callGroq(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) 
 async function callCloudflare(messages, env, fetchImpl, systemPrompt = SYSTEM_PROMPT) {
   const accountId = env.CLOUDFLARE_ACCOUNT_ID;
   const data = await callJson(
-    `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/meta/llama-3.1-8b-instruct`,
+    `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/meta/llama-3.1-8b-instruct-fp8`,
     {
       method: "POST",
       headers: {
@@ -232,7 +232,7 @@ export const PROVIDERS = [
   { id: "gemini", label: "Gemini 3 Flash", model: "gemini-3-flash-preview", envKey: "GEMINI_API_KEY", call: callGemini },
   { id: "cohere", label: "Cohere Command A", model: "command-a-03-2025", envKey: "COHERE_API_KEY", call: callCohere },
   { id: "groq", label: "Groq GPT-OSS 20B", model: "openai/gpt-oss-20b", envKey: "GROQ_API_KEY", call: callGroq },
-  { id: "cloudflare", label: "Cloudflare Llama 3.1 8B", model: "@cf/meta/llama-3.1-8b-instruct", envKey: "CLOUDFLARE_API_KEY", call: callCloudflare },
+  { id: "cloudflare", label: "Cloudflare Llama 3.1 8B", model: "@cf/meta/llama-3.1-8b-instruct-fp8", envKey: "CLOUDFLARE_API_KEY", call: callCloudflare },
   { id: "openrouter", label: "OpenRouter LFM 3 1.7B", model: "liquid/lfm-3-1.7b:free", envKey: "OPENROUTER_API_KEY", call: callOpenRouter },
   { id: "nemotron", label: "Nemotron 3.5 Lightning", model: "nvidia/nemotron-3.5-lightning:free", envKey: "OPENROUTER_API_KEY", call: callNemotron },
 ];
