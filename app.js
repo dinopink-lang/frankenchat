@@ -186,7 +186,7 @@ async function sendMessage(event) {
     saveHistory();
 
     if (data.fallbackUsed) {
-      showToast(`First brain fainted — ${data.providerLabel || data.provider} took over. Debug: ${(data.attempts || []).map((a) => a.provider + ": " + a.error).join(" | ")}`);
+      showToast(`First brain fainted — ${data.providerLabel || data.provider} took over. No action needed.`);
       statusLine.textContent = `Fallback used: answered by ${data.providerLabel || data.provider}.`;
     } else {
       statusLine.textContent = `Answered by ${data.providerLabel || data.provider}${latency ? ` in ${latency}` : ""}.`;
